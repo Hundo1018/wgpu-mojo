@@ -481,6 +481,8 @@ Object.assign(impl, {
   wgpuRenderPassEncoderDrawIndexed(rt, pass, ic, inst, first, base, firstInst) { rt.get(pass).pass.drawIndexed(ic, inst, first, base, firstInst); },
   wgpuRenderPassEncoderDraw(rt, pass, vc, ic, fv, fi) { rt.get(pass).pass.draw(vc, ic, fv, fi); },
   wgpuRenderPassEncoderEnd(rt, pass) { rt.get(pass).pass.end(); },
+  wgpuRenderPassEncoderSetViewport(rt, pass, x, y, w, h, minDepth, maxDepth) { rt.get(pass).pass.setViewport(x, y, w, h, minDepth, maxDepth); },
+  wgpuRenderPassEncoderSetScissorRect(rt, pass, x, y, w, h) { rt.get(pass).pass.setScissorRect(x, y, w, h); },
   wgpuRenderPassEncoderRelease(rt, h) { rt.drop(h); },
 
   wgpuCommandEncoderCopyTextureToBuffer(rt, enc, srcPtr, dstPtr, sizePtr) {
