@@ -8,6 +8,7 @@ which mirrors the size class used by callback-info structs such as
 WGPURequestAdapterCallbackInfo.
 """
 
+from std.memory import OpaquePointer
 from std.ffi import OwnedDLHandle
 
 

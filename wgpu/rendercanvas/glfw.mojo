@@ -18,6 +18,7 @@ Usage:
     glfw.terminate()
 """
 
+from std.memory import OpaquePointer
 from std.ffi import OwnedDLHandle
 from wgpu._backend.wgpu_native.nulls import null_opaque
 

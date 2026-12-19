@@ -12,6 +12,7 @@ GPU tests for the wgpu-native v29.0.1.1 ABI changes.
 Requires GPU hardware.
 """
 
+from std.memory import OpaquePointer
 from std.testing import assert_equal
 from wgpu._backend.wgpu_native.nulls import null_opaque
 from wgpu.device import Device

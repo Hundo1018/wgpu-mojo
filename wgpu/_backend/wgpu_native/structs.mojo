@@ -3,6 +3,7 @@ wgpu._backend.wgpu_native.structs — C struct layouts mirroring webgpu.h for FF
 All structs match the C ABI layout exactly (field order, types).
 """
 
+from std.memory import OpaquePointer
 from wgpu._backend.wgpu_native.types import (
     WGPUBool, WGPUFlags,
     WGPUAdapterHandle, WGPUBindGroupHandle, WGPUBindGroupLayoutHandle,

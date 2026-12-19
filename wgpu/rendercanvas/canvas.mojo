@@ -20,6 +20,7 @@ Usage (typical render loop):
 The title String must not be empty (GLFW requirement).
 """
 
+from std.memory import OpaquePointer
 from wgpu._backend.wgpu_native.types import WGPUTextureHandle
 from wgpu._backend.wgpu_native.nulls import null_opaque, null_ptr, null_any_ptr
 from wgpu.adapter import Adapter

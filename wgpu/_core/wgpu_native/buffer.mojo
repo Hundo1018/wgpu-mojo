@@ -8,6 +8,7 @@ Key improvement over the old wgpu/buffer.mojo:
 - No Pointer in any public method signature
 """
 
+from std.memory import OpaquePointer
 from std.sys import size_of
 from std.memory import ArcPointer
 from wgpu._backend.wgpu_native.loader import WGPULib

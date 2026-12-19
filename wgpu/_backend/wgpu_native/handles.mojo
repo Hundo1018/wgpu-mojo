@@ -1,5 +1,6 @@
 """wgpu._backend.wgpu_native.handles - strongly typed handle wrappers (newtype pattern)."""
 
+from std.memory import OpaquePointer
 from wgpu._backend.wgpu_native.nulls import null_opaque
 
 

@@ -1,5 +1,7 @@
 """wgpu._backend.wgpu_native.nulls — shared null pointer helpers (Mojo pointers have no default constructor)."""
 
+from std.memory import OpaquePointer
+
 
 def null_opaque() -> OpaquePointer[MutUntrackedOrigin]:
     return OpaquePointer[MutUntrackedOrigin](unsafe_from_address=Int(0))

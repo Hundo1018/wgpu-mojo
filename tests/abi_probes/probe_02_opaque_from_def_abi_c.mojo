@@ -1,5 +1,7 @@
 """Probe 02 (expected FAIL): OpaquePointer ctor from def abi("C") callback."""
 
+from std.memory import OpaquePointer
+
 
 def c_callback(status: UInt32, ud1: OpaquePointer[MutUntrackedOrigin], ud2: OpaquePointer[MutUntrackedOrigin]) abi("C"):
     _ = status

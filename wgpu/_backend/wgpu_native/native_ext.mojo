@@ -1,5 +1,6 @@
 """wgpu._backend.wgpu_native.native_ext — wgpu-native extension types and structs."""
 
+from std.memory import OpaquePointer
 from wgpu._backend.wgpu_native.types import WGPUFlags
 
 # ---------------------------------------------------------------------------

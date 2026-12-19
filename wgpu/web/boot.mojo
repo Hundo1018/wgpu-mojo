@@ -55,12 +55,12 @@ struct GPUBoot(Movable):
             self._device = req.take()
         return Bool(self._device)
 
-    def adapter(ref self) raises -> ref [self._adapter._value] Adapter:
+    def adapter(ref self) raises -> ref [origin_of(self._adapter.value())] Adapter:
         if not self._adapter:
             raise Error("GPUBoot: adapter not ready; call step() until it returns True")
         return self._adapter.value()
 
-    def device(ref self) raises -> ref [self._device._value] Device:
+    def device(ref self) raises -> ref [origin_of(self._device.value())] Device:
         if not self._device:
             raise Error("GPUBoot: device not ready; call step() until it returns True")
         return self._device.value()

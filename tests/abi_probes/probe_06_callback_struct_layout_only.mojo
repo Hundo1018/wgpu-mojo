@@ -3,6 +3,7 @@
 This only validates struct construction, not Mojo-function-to-pointer conversion.
 """
 
+from std.memory import OpaquePointer
 from wgpu._backend.wgpu_native.structs import WGPURequestAdapterCallbackInfo
 from wgpu._backend.wgpu_native.types import WGPUCallbackMode
 

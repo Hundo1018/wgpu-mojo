@@ -5,6 +5,7 @@ Adapter owns an adapter handle and exposes adapter-specific operations:
 device creation, adapter info queries, and surface creation.
 """
 
+from std.memory import OpaquePointer
 from std.memory import ArcPointer
 from wgpu._backend.wgpu_native.loader import WGPULib
 from wgpu._backend.wgpu_native.alloc_guard import raw_alloc
@@ -159,9 +160,9 @@ struct Adapter(Movable):
                 feat_ptr[unsafe_offset=i] = required_features[i]
 
         var limits_p = null_ptr[WGPULimits]()
-        if case .Some(limits) = required_limits:
+        if required_limits:
             limits_p = raw_alloc[WGPULimits](1)
-            limits_p[] = limits
+            limits_p[] = required_limits.value()
 
         var desc_p = raw_alloc[WGPUDeviceDescriptor](1)
         desc_p[] = WGPUDeviceDescriptor(

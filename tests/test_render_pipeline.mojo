@@ -3,6 +3,7 @@ Tests for RenderPipeline creation and headless render pass.
 Requires GPU hardware.
 """
 
+from std.memory import OpaquePointer
 from std.testing import assert_true, assert_equal
 from wgpu.device import Device
 from wgpu.instance import Instance

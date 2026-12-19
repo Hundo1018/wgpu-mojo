@@ -2,6 +2,7 @@
 RenderPassEncoder RAII wrapper.
 """
 
+from std.memory import OpaquePointer
 from std.memory import ArcPointer
 from wgpu._backend.wgpu_native.loader import WGPULib
 from wgpu._backend.wgpu_native.nulls import null_opaque, null_ptr, null_any_ptr

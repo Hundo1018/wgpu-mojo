@@ -3,6 +3,7 @@ Unit tests for FFI type definitions.
 No GPU required.
 """
 
+from std.memory import OpaquePointer
 from wgpu._backend.wgpu_native.nulls import null_opaque, null_ptr, null_any_ptr
 from std.testing import assert_equal, assert_true, assert_false
 from wgpu._backend.wgpu_native.types import (

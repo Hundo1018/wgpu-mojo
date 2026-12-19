@@ -1,6 +1,7 @@
 """ABI pins for Mojo callbacks called from C: as call arguments, and stored
 by address in a by-value CallbackInfo struct (how wgpu-native takes them)."""
 
+from std.memory import OpaquePointer
 from std.ffi import OwnedDLHandle
 from std.testing import assert_equal, assert_true
 from wgpu._backend.wgpu_native.callbacks import (

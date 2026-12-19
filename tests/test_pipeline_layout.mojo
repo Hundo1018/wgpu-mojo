@@ -3,6 +3,7 @@ Tests for PipelineLayout creation.
 Requires GPU hardware.
 """
 
+from std.memory import OpaquePointer
 from wgpu._backend.wgpu_native.nulls import null_opaque, null_ptr, null_any_ptr
 from std.testing import assert_true
 from wgpu.device import Device

@@ -15,6 +15,7 @@ Each callback writes into the `_*Result` struct its caller passes as
 `# C typedef:` comments; scripts/check_signatures.py compares them.
 """
 
+from std.memory import OpaquePointer
 from std.sys import size_of
 from wgpu._backend.wgpu_native.alloc_guard import raw_alloc
 from wgpu._backend.wgpu_native.nulls import null_opaque

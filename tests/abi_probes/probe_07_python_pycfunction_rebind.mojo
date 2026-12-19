@@ -3,6 +3,7 @@
 This preserves a reproducer for potential stdlib/compiler issue reports.
 """
 
+from std.memory import OpaquePointer
 from std.python._cpython import PyObjectPtr
 
 comptime PyCFunctionLike = def(PyObjectPtr, PyObjectPtr) -> PyObjectPtr

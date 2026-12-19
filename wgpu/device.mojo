@@ -2,6 +2,7 @@
 High-level Device + Queue RAII wrapper.
 """
 
+from std.memory import OpaquePointer
 from std.sys import size_of
 from std.memory import ArcPointer
 from wgpu._backend.wgpu_native.loader import WGPULib

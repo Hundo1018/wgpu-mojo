@@ -15,6 +15,7 @@ Link mode is chosen at compile time with `-D WGPU_LINK=dynamic|static`:
   become module imports. See scripts/test-static.sh for the native link line.
 """
 
+from std.memory import OpaquePointer
 from std.ffi import OwnedDLHandle, external_call
 from std.sys.defines import get_defined_string
 from std.os import getenv
