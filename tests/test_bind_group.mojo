@@ -3,7 +3,6 @@ Tests for BindGroupLayout and BindGroup creation.
 Requires GPU hardware.
 """
 
-from wgpu._backend.wgpu_native.nulls import null_opaque, null_ptr, null_any_ptr
 from std.testing import assert_true
 from wgpu.device import Device
 from wgpu.instance import Instance
@@ -33,14 +32,14 @@ def make_storage_bgl_entry(
     # Type 3 = Storage (read_write), Type 4 = ReadOnlyStorage
     var buf_type: UInt32 = UInt32(4) if read_only else UInt32(3)
     return WGPUBindGroupLayoutEntry(
-        null_opaque(),
+        None,
         binding,
         WGPUShaderStage.COMPUTE.value,
         UInt32(0),
-        WGPUBufferBindingLayout(null_opaque(), buf_type, UInt32(0), UInt64(0)),
-        WGPUSamplerBindingLayout(null_opaque(), UInt32(0)),
-        WGPUTextureBindingLayout(null_opaque(), UInt32(0), UInt32(0), UInt32(0)),
-        WGPUStorageTextureBindingLayout(null_opaque(), UInt32(0), UInt32(0), UInt32(0)),
+        WGPUBufferBindingLayout(None, buf_type, UInt32(0), UInt64(0)),
+        WGPUSamplerBindingLayout(None, UInt32(0)),
+        WGPUTextureBindingLayout(None, UInt32(0), UInt32(0), UInt32(0)),
+        WGPUStorageTextureBindingLayout(None, UInt32(0), UInt32(0), UInt32(0)),
     )
 
 
@@ -66,13 +65,13 @@ def test_create_bind_group_with_buffer() raises:
 
     var bg_entries: List[WGPUBindGroupEntry] = [
         WGPUBindGroupEntry(
-            null_opaque(),
+            None,
             UInt32(0),
             buf.handle().raw,
             UInt64(0),
             WGPU_WHOLE_SIZE,
-            null_opaque(),
-            null_opaque(),
+            None,
+            None,
         )
     ]
     var bg = device.create_bind_group(bgl, bg_entries)

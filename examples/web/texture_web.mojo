@@ -15,7 +15,6 @@ white.
     pixi run build-web && pixi run test-web
 """
 
-from wgpu._backend.wgpu_native.nulls import null_opaque
 from wgpu._backend.wgpu_native.alloc_guard import raw_alloc
 from wgpu import (
     WGPUShaderStage, WGPUBindGroupLayoutEntry, WGPUBufferBindingLayout, WGPUSamplerBindingLayout,
@@ -71,16 +70,16 @@ def halves(r: UInt8, g: UInt8, b: UInt8, side: Int) -> List[UInt8]:
 
 def layout_entry(binding: UInt32, is_sampler: Bool) -> WGPUBindGroupLayoutEntry:
     return WGPUBindGroupLayoutEntry(
-        null_opaque(), binding, WGPUShaderStage.FRAGMENT.value, UInt32(0),
-        WGPUBufferBindingLayout(null_opaque(), UInt32(0), UInt32(0), UInt64(0)),
-        WGPUSamplerBindingLayout(null_opaque(), WGPUSamplerBindingType.Filtering if is_sampler else UInt32(0)),
+        None, binding, WGPUShaderStage.FRAGMENT.value, UInt32(0),
+        WGPUBufferBindingLayout(None, UInt32(0), UInt32(0), UInt64(0)),
+        WGPUSamplerBindingLayout(None, WGPUSamplerBindingType.Filtering if is_sampler else UInt32(0)),
         WGPUTextureBindingLayout(
-            null_opaque(),
+            None,
             UInt32(0) if is_sampler else WGPUTextureSampleType.Float,
             UInt32(0) if is_sampler else WGPUTextureViewDimension.D2Array,
             UInt32(0),
         ),
-        WGPUStorageTextureBindingLayout(null_opaque(), UInt32(0), UInt32(0), UInt32(0)),
+        WGPUStorageTextureBindingLayout(None, UInt32(0), UInt32(0), UInt32(0)),
     )
 
 
@@ -123,7 +122,7 @@ struct WebTexture(Movable):
 
         var vd = raw_alloc[WGPUTextureViewDescriptor](1)
         vd[] = WGPUTextureViewDescriptor(
-            null_opaque(), WGPUStringView.null_view(), UInt32(0), WGPUTextureViewDimension.D2Array,
+            None, WGPUStringView.null_view(), UInt32(0), WGPUTextureViewDimension.D2Array,
             UInt32(0), UNDEFINED, UInt32(0), UNDEFINED, WGPUTextureAspect.All, UInt64(0),
         )
         var view = tex.create_view(vd)
@@ -137,8 +136,8 @@ struct WebTexture(Movable):
         var bgl_entries: List[WGPUBindGroupLayoutEntry] = [layout_entry(0, False), layout_entry(1, True)]
         var bgl = device.create_bind_group_layout(bgl_entries)
         var bg_entries: List[WGPUBindGroupEntry] = [
-            WGPUBindGroupEntry(null_opaque(), UInt32(0), null_opaque(), UInt64(0), UInt64(0), null_opaque(), view.handle().raw),
-            WGPUBindGroupEntry(null_opaque(), UInt32(1), null_opaque(), UInt64(0), UInt64(0), sampler.handle().raw, null_opaque()),
+            WGPUBindGroupEntry(None, UInt32(0), None, UInt64(0), UInt64(0), None, view.handle().raw),
+            WGPUBindGroupEntry(None, UInt32(1), None, UInt64(0), UInt64(0), sampler.handle().raw, None),
         ]
         var bg = device.create_bind_group(bgl, bg_entries)
         var pl = device.create_pipeline_layout(bgl, "texture_pl")
@@ -189,8 +188,8 @@ struct WebTexture(Movable):
         return 1
 
 
-def _app(handle: UInt64) -> Pointer[WebTexture, MutUntrackedOrigin]:
-    return Pointer[WebTexture, MutUntrackedOrigin](unsafe_from_address=Int(handle))
+def _app(handle: UInt64) -> Pointer[WebTexture, MutUnsafeUntrackedOrigin]:
+    return Pointer[WebTexture, MutUnsafeUntrackedOrigin](unsafe_from_address=Int(handle))
 
 
 @export

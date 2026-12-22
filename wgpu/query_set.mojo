@@ -48,7 +48,7 @@ struct QuerySet(Movable, Boolable):
         return QuerySetHandle(self._handle)
 
     def __bool__(self) -> Bool:
-        return Int(self._handle) != 0
+        return Bool(self._handle)
 
     def get_count(self) -> UInt32:
         return self._lib[].query_set_get_count(self._handle)

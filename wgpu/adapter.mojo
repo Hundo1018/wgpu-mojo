@@ -5,11 +5,10 @@ Adapter owns an adapter handle and exposes adapter-specific operations:
 device creation, adapter info queries, and surface creation.
 """
 
-from std.memory import OpaquePointer
+from wgpu._backend.wgpu_native.cptr import CPtr, COpaquePtr
 from std.memory import ArcPointer
 from wgpu._backend.wgpu_native.loader import WGPULib
 from wgpu._backend.wgpu_native.alloc_guard import raw_alloc
-from wgpu._backend.wgpu_native.nulls import null_opaque, null_ptr, null_any_ptr
 from wgpu._backend.wgpu_native.types import (
     WGPUAdapterHandle, WGPUDeviceHandle, WGPUInstanceHandle, WGPURequestDeviceStatus,
 )
@@ -50,7 +49,7 @@ struct DeviceRequest(Movable):
         var r = self._req.result()
         if r.status != WGPURequestDeviceStatus.Success:
             raise Error("wgpuAdapterRequestDevice failed, status=" + String(r.status))
-        if r.device == null_opaque():
+        if not r.device:
             raise Error("wgpuAdapterRequestDevice returned null device")
         var lib = self._owner[].lib()
         var queue = lib[].device_get_queue(r.device)
@@ -81,7 +80,7 @@ struct Adapter(Movable):
         self._handle = handle
         var info_p = raw_alloc[WGPUAdapterInfo](1)
         info_p[] = WGPUAdapterInfo(
-            null_opaque(),
+            None,
             WGPUStringView.null_view(),
             WGPUStringView.null_view(),
             WGPUStringView.null_view(),
@@ -136,37 +135,39 @@ struct Adapter(Movable):
         var label_sv = str_to_sv(label) if label.byte_length() > 0 else WGPUStringView.null_view()
 
         var lost_cb = WGPUDeviceLostCallbackInfo(
-            null_opaque(),
+            None,
             0,
-            null_opaque(),
-            null_opaque(),
-            null_opaque(),
+            None,
+            None,
+            None,
         )
         var err_cb = WGPUUncapturedErrorCallbackInfo(
-            null_opaque(),
-            null_opaque(),
-            null_opaque(),
-            null_opaque(),
+            None,
+            None,
+            None,
+            None,
         )
         var queue_desc = WGPUQueueDescriptor(
-            null_opaque(),
+            None,
             WGPUStringView.null_view(),
         )
 
-        var feat_ptr = null_ptr[UInt32]()
+        var feat_ptr: CPtr[UInt32] = None
         if len(required_features) > 0:
-            feat_ptr = raw_alloc[UInt32](len(required_features))
+            var features = raw_alloc[UInt32](len(required_features))
             for i in range(len(required_features)):
-                feat_ptr[unsafe_offset=i] = required_features[i]
+                features[unsafe_offset=i] = required_features[i]
+            feat_ptr = features
 
-        var limits_p = null_ptr[WGPULimits]()
+        var limits_p: CPtr[WGPULimits] = None
         if required_limits:
-            limits_p = raw_alloc[WGPULimits](1)
-            limits_p[] = required_limits.value()
+            var limits = raw_alloc[WGPULimits](1)
+            limits[] = required_limits.value()
+            limits_p = limits
 
         var desc_p = raw_alloc[WGPUDeviceDescriptor](1)
         desc_p[] = WGPUDeviceDescriptor(
-            null_opaque(),
+            None,
             label_sv,
             UInt(len(required_features)),
             feat_ptr,
@@ -178,26 +179,26 @@ struct Adapter(Movable):
         # The descriptor only has to outlive the call itself.
         var slot = self._lib[].adapter_request_device_start(self._handle, desc_p)
         desc_p.unsafe_free()
-        if len(required_features) > 0:
-            feat_ptr.unsafe_free()
-        if required_limits:
-            limits_p.unsafe_free()
+        if case .some(features) = feat_ptr:
+            features.unsafe_free()
+        if case .some(limits) = limits_p:
+            limits.unsafe_free()
         _ = label_sv
         _ = label
         return DeviceRequest(
-            self._owner, Pending[_DeviceResult](self._lib, self._inst, null_opaque(), slot)
+            self._owner, Pending[_DeviceResult](self._lib, self._inst, None, slot)
         )
 
     def create_surface_wayland(
         self,
-        display: OpaquePointer[MutUntrackedOrigin],
-        wayland_surface: OpaquePointer[MutUntrackedOrigin],
+        display: COpaquePtr,
+        wayland_surface: COpaquePtr,
     ) raises -> Surface:
         return create_surface_wayland(self._lib, self._inst, display, wayland_surface)
 
     def create_surface_xlib(
         self,
-        display: OpaquePointer[MutUntrackedOrigin],
+        display: COpaquePtr,
         window: UInt64,
     ) raises -> Surface:
         return create_surface_xlib(self._lib, self._inst, display, window)

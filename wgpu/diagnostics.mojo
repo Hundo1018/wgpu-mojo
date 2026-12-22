@@ -2,11 +2,11 @@
 Wgpu.diagnostics — Logging and preflight helpers for wgpu-mojo.
 """
 
+from wgpu._backend.wgpu_native.cptr import COpaquePtr
 from wgpu._backend.wgpu_native.loader import WGPULib
 from wgpu._backend.wgpu_native.alloc_guard import raw_alloc
 from wgpu._backend.wgpu_native.loader import _WGPU_NATIVE_VERSION
 from wgpu._backend.wgpu_native.native_ext import WGPULogLevel
-from wgpu._backend.wgpu_native.nulls import null_opaque, null_ptr, null_any_ptr
 from wgpu._backend.wgpu_native.types import WGPUAdapterHandle, WGPUAdapterType, WGPUBackendType
 from wgpu._backend.wgpu_native.structs import (
     WGPUAdapterInfo, WGPUInstanceDescriptor, WGPUStringView,
@@ -161,10 +161,9 @@ def _adapter_type_name(t: UInt32) -> String:
 
 
 def _sv_to_str(sv: WGPUStringView) -> String:
-    var null_ptr = null_any_ptr()
-    if sv.data == null_ptr:
+    guard case .some(data) = sv.data else:
         return "<null>"
-    var p = sv.data.unsafe_bitcast[UInt8]()
+    var p = data.unsafe_bitcast[UInt8]()
     var n = sv.length
     if n > 2048:
         n = 2048
@@ -209,20 +208,20 @@ def preflight() -> String:
 
     var desc_p = raw_alloc[WGPUInstanceDescriptor](1)
     desc_p[] = WGPUInstanceDescriptor(
-        null_opaque(),
+        None,
         UInt(0),
-        null_ptr[UInt32](),
-        null_opaque(),
+        None,
+        None,
     )
     var inst = lib.create_instance(desc_p)
     desc_p.unsafe_free()
-    if inst == null_opaque():
+    if not inst:
         return lines + "  ERROR: wgpuCreateInstance returned null\n"
 
     var count = lib.enumerate_adapters(
         inst,
-        null_opaque(),
-        null_ptr[WGPUAdapterHandle](),
+        None,
+        None,
     )
     lines += "  adapters found: " + String(count) + "\n"
 
@@ -238,14 +237,14 @@ def preflight() -> String:
     var adapters = raw_alloc[WGPUAdapterHandle](Int(count))
     _ = lib.enumerate_adapters(
         inst,
-        null_opaque(),
+        None,
         adapters,
     )
 
     var info_p = raw_alloc[WGPUAdapterInfo](1)
     for i in range(Int(count)):
         info_p[] = WGPUAdapterInfo(
-            null_opaque(),
+            None,
             WGPUStringView.null_view(), WGPUStringView.null_view(),
             WGPUStringView.null_view(), WGPUStringView.null_view(),
             0, 0, 0, 0, 0, 0,

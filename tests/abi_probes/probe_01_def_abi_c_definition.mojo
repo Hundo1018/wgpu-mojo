@@ -2,7 +2,7 @@
 
 from std.memory import OpaquePointer
 
-def c_callback(status: UInt32, ud1: OpaquePointer[MutUntrackedOrigin], ud2: OpaquePointer[MutUntrackedOrigin]) abi("C"):
+def c_callback(status: UInt32, ud1: OpaquePointer[MutUnsafeUntrackedOrigin], ud2: OpaquePointer[MutUnsafeUntrackedOrigin]) abi("C"):
     _ = status
     _ = ud1
     _ = ud2

@@ -3,8 +3,7 @@ Unit tests for FFI type definitions.
 No GPU required.
 """
 
-from std.memory import OpaquePointer
-from wgpu._backend.wgpu_native.nulls import null_opaque, null_ptr, null_any_ptr
+from wgpu._backend.wgpu_native.cptr import COpaquePtr
 from std.testing import assert_equal, assert_true, assert_false
 from wgpu._backend.wgpu_native.types import (
     WGPU_FALSE, WGPU_TRUE, WGPU_STRLEN, WGPU_WHOLE_SIZE,
@@ -22,10 +21,10 @@ from wgpu._backend.wgpu_native.types import (
 def test_constants() raises:
     assert_equal(WGPU_FALSE, UInt32(0))
     assert_equal(WGPU_TRUE, UInt32(1))
-    assert_equal(WGPU_STRLEN, UInt.MAX)
-    assert_equal(WGPU_WHOLE_SIZE, UInt64.MAX)
-    assert_equal(WGPU_LIMIT_U32_UNDEFINED, UInt32.MAX)
-    assert_equal(WGPU_LIMIT_U64_UNDEFINED, UInt64.MAX)
+    assert_equal(WGPU_STRLEN, UInt.max)
+    assert_equal(WGPU_WHOLE_SIZE, UInt64.max)
+    assert_equal(WGPU_LIMIT_U32_UNDEFINED, UInt32.max)
+    assert_equal(WGPU_LIMIT_U64_UNDEFINED, UInt64.max)
 
 
 def test_adapter_type_enum() raises:
@@ -96,8 +95,8 @@ def test_stype_enum() raises:
 
 
 def test_opaque_ptr_null() raises:
-    var p: OpaquePointer[MutUntrackedOrigin] = null_opaque()
-    assert_true(p == null_opaque())
+    var p: COpaquePtr = None
+    assert_true(not p)
 
 
 def main() raises:

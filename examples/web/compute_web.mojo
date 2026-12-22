@@ -8,7 +8,6 @@ page's main thread is never blocked waiting for the GPU.
     pixi run build-web && pixi run test-web
 """
 
-from wgpu._backend.wgpu_native.nulls import null_opaque
 from wgpu._backend.wgpu_native.alloc_guard import raw_alloc
 from wgpu import (
     WGPUBufferUsage, WGPUShaderStage, WGPU_WHOLE_SIZE, WGPUBufferBindingType,
@@ -39,11 +38,11 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
 def storage_entry(binding: UInt32, readonly: Bool) -> WGPUBindGroupLayoutEntry:
     var kind = WGPUBufferBindingType.ReadOnlyStorage if readonly else WGPUBufferBindingType.Storage
     return WGPUBindGroupLayoutEntry(
-        null_opaque(), binding, WGPUShaderStage.COMPUTE.value, UInt32(0),
-        WGPUBufferBindingLayout(null_opaque(), kind, UInt32(0), UInt64(0)),
-        WGPUSamplerBindingLayout(null_opaque(), UInt32(0)),
-        WGPUTextureBindingLayout(null_opaque(), UInt32(0), UInt32(0), UInt32(0)),
-        WGPUStorageTextureBindingLayout(null_opaque(), UInt32(0), UInt32(0), UInt32(0)),
+        None, binding, WGPUShaderStage.COMPUTE.value, UInt32(0),
+        WGPUBufferBindingLayout(None, kind, UInt32(0), UInt64(0)),
+        WGPUSamplerBindingLayout(None, UInt32(0)),
+        WGPUTextureBindingLayout(None, UInt32(0), UInt32(0), UInt32(0)),
+        WGPUStorageTextureBindingLayout(None, UInt32(0), UInt32(0), UInt32(0)),
     )
 
 
@@ -107,9 +106,9 @@ struct WebCompute(Movable):
         device.queue_write_data(buf_b, UInt64(0), b)
 
         var bg_entries: List[WGPUBindGroupEntry] = [
-            WGPUBindGroupEntry(null_opaque(), 0, buf_a.handle().raw, 0, WGPU_WHOLE_SIZE, null_opaque(), null_opaque()),
-            WGPUBindGroupEntry(null_opaque(), 1, buf_b.handle().raw, 0, WGPU_WHOLE_SIZE, null_opaque(), null_opaque()),
-            WGPUBindGroupEntry(null_opaque(), 2, buf_c.handle().raw, 0, WGPU_WHOLE_SIZE, null_opaque(), null_opaque()),
+            WGPUBindGroupEntry(None, 0, buf_a.handle().raw, 0, WGPU_WHOLE_SIZE, None, None),
+            WGPUBindGroupEntry(None, 1, buf_b.handle().raw, 0, WGPU_WHOLE_SIZE, None, None),
+            WGPUBindGroupEntry(None, 2, buf_c.handle().raw, 0, WGPU_WHOLE_SIZE, None, None),
         ]
         var bg = device.create_bind_group(bgl, bg_entries)
 
@@ -177,8 +176,8 @@ struct WebCompute(Movable):
         return 1
 
 
-def _app(handle: UInt64) -> Pointer[WebCompute, MutUntrackedOrigin]:
-    return Pointer[WebCompute, MutUntrackedOrigin](unsafe_from_address=Int(handle))
+def _app(handle: UInt64) -> Pointer[WebCompute, MutUnsafeUntrackedOrigin]:
+    return Pointer[WebCompute, MutUnsafeUntrackedOrigin](unsafe_from_address=Int(handle))
 
 
 @export

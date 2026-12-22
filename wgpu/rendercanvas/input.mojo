@@ -38,14 +38,14 @@ struct InputState(Movable):
     """
 
     # Key state arrays — indexed by GLFW key code (0..511)
-    var _keys_pressed:       Pointer[Bool, MutUntrackedOrigin]
-    var _keys_just_pressed:  Pointer[Bool, MutUntrackedOrigin]
-    var _keys_just_released: Pointer[Bool, MutUntrackedOrigin]
+    var _keys_pressed:       Pointer[Bool, MutUnsafeUntrackedOrigin]
+    var _keys_just_pressed:  Pointer[Bool, MutUnsafeUntrackedOrigin]
+    var _keys_just_released: Pointer[Bool, MutUnsafeUntrackedOrigin]
 
     # Mouse button state (0..7)
-    var _mouse_pressed:       Pointer[Bool, MutUntrackedOrigin]
-    var _mouse_just_pressed:  Pointer[Bool, MutUntrackedOrigin]
-    var _mouse_just_released: Pointer[Bool, MutUntrackedOrigin]
+    var _mouse_pressed:       Pointer[Bool, MutUnsafeUntrackedOrigin]
+    var _mouse_just_pressed:  Pointer[Bool, MutUnsafeUntrackedOrigin]
+    var _mouse_just_released: Pointer[Bool, MutUnsafeUntrackedOrigin]
 
     # Cursor position and per-frame delta
     var mouse_x:  Float64
@@ -60,7 +60,7 @@ struct InputState(Movable):
     var scroll_y: Float64
 
     # Latest analog axis values, indexed device * _MAX_AXES + axis.
-    var _axes: Pointer[Float64, MutUntrackedOrigin]
+    var _axes: Pointer[Float64, MutUnsafeUntrackedOrigin]
 
     def __init__(out self):
         self._keys_pressed       = raw_alloc[Bool](_MAX_KEYS)

@@ -14,25 +14,25 @@ from std.ffi import OwnedDLHandle
 
 @fieldwise_init
 struct _CallbackInfo40(TrivialRegisterPassable):
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+    var next_in_chain: OpaquePointer[MutUnsafeUntrackedOrigin]
     var mode: UInt32
-    var callback: OpaquePointer[MutUntrackedOrigin]
-    var userdata1: OpaquePointer[MutUntrackedOrigin]
-    var userdata2: OpaquePointer[MutUntrackedOrigin]
+    var callback: OpaquePointer[MutUnsafeUntrackedOrigin]
+    var userdata1: OpaquePointer[MutUnsafeUntrackedOrigin]
+    var userdata2: OpaquePointer[MutUnsafeUntrackedOrigin]
 
 
-def _ptr(addr: Int) -> OpaquePointer[MutUntrackedOrigin]:
-    return rebind[OpaquePointer[MutUntrackedOrigin]](
-        Pointer[NoneType, MutUntrackedOrigin](unsafe_from_address=addr)
+def _ptr(addr: Int) -> OpaquePointer[MutUnsafeUntrackedOrigin]:
+    return rebind[OpaquePointer[MutUnsafeUntrackedOrigin]](
+        Pointer[NoneType, MutUnsafeUntrackedOrigin](unsafe_from_address=addr)
     )
 
 
 def _expected_checksum(
-    next_in_chain: OpaquePointer[MutUntrackedOrigin],
+    next_in_chain: OpaquePointer[MutUnsafeUntrackedOrigin],
     mode: UInt32,
-    callback: OpaquePointer[MutUntrackedOrigin],
-    userdata1: OpaquePointer[MutUntrackedOrigin],
-    userdata2: OpaquePointer[MutUntrackedOrigin],
+    callback: OpaquePointer[MutUnsafeUntrackedOrigin],
+    userdata1: OpaquePointer[MutUnsafeUntrackedOrigin],
+    userdata2: OpaquePointer[MutUnsafeUntrackedOrigin],
 ) -> UInt64:
     var out = UInt64(0)
     out ^= UInt64(Int(next_in_chain))

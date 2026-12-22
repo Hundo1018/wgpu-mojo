@@ -3,37 +3,35 @@ wgpu._backend.wgpu_native.types — Low-level C type aliases, enum constants, an
 mirroring webgpu.h for the wgpu-native v27 API.
 """
 
-from std.memory import OpaquePointer
+from wgpu._backend.wgpu_native.cptr import COpaquePtr
 
 
 # ---------------------------------------------------------------------------
 # Opaque handle types (all wgpu objects are pointer-sized)
 # ---------------------------------------------------------------------------
-comptime NullablePointer[T: AnyType] = Optional[Pointer[T, MutUntrackedOrigin]]
-
-comptime WGPUAdapterHandle = OpaquePointer[MutUntrackedOrigin]
-comptime WGPUBindGroupHandle = OpaquePointer[MutUntrackedOrigin]
-comptime WGPUBindGroupLayoutHandle = OpaquePointer[MutUntrackedOrigin]
-comptime WGPUBufferHandle = OpaquePointer[MutUntrackedOrigin]
-comptime WGPUCommandBufferHandle = OpaquePointer[MutUntrackedOrigin]
-comptime WGPUCommandEncoderHandle = OpaquePointer[MutUntrackedOrigin]
-comptime WGPUComputePassEncoderHandle = OpaquePointer[MutUntrackedOrigin]
-comptime WGPUComputePipelineHandle = OpaquePointer[MutUntrackedOrigin]
-comptime WGPUDeviceHandle = OpaquePointer[MutUntrackedOrigin]
-comptime WGPUExternalTextureHandle = OpaquePointer[MutUntrackedOrigin]
-comptime WGPUInstanceHandle = OpaquePointer[MutUntrackedOrigin]
-comptime WGPUPipelineLayoutHandle = OpaquePointer[MutUntrackedOrigin]
-comptime WGPUQuerySetHandle = OpaquePointer[MutUntrackedOrigin]
-comptime WGPUQueueHandle = OpaquePointer[MutUntrackedOrigin]
-comptime WGPURenderBundleHandle = OpaquePointer[MutUntrackedOrigin]
-comptime WGPURenderBundleEncoderHandle = OpaquePointer[MutUntrackedOrigin]
-comptime WGPURenderPassEncoderHandle = OpaquePointer[MutUntrackedOrigin]
-comptime WGPURenderPipelineHandle = OpaquePointer[MutUntrackedOrigin]
-comptime WGPUSamplerHandle = OpaquePointer[MutUntrackedOrigin]
-comptime WGPUShaderModuleHandle = OpaquePointer[MutUntrackedOrigin]
-comptime WGPUSurfaceHandle = OpaquePointer[MutUntrackedOrigin]
-comptime WGPUTextureHandle = OpaquePointer[MutUntrackedOrigin]
-comptime WGPUTextureViewHandle = OpaquePointer[MutUntrackedOrigin]
+comptime WGPUAdapterHandle = COpaquePtr
+comptime WGPUBindGroupHandle = COpaquePtr
+comptime WGPUBindGroupLayoutHandle = COpaquePtr
+comptime WGPUBufferHandle = COpaquePtr
+comptime WGPUCommandBufferHandle = COpaquePtr
+comptime WGPUCommandEncoderHandle = COpaquePtr
+comptime WGPUComputePassEncoderHandle = COpaquePtr
+comptime WGPUComputePipelineHandle = COpaquePtr
+comptime WGPUDeviceHandle = COpaquePtr
+comptime WGPUExternalTextureHandle = COpaquePtr
+comptime WGPUInstanceHandle = COpaquePtr
+comptime WGPUPipelineLayoutHandle = COpaquePtr
+comptime WGPUQuerySetHandle = COpaquePtr
+comptime WGPUQueueHandle = COpaquePtr
+comptime WGPURenderBundleHandle = COpaquePtr
+comptime WGPURenderBundleEncoderHandle = COpaquePtr
+comptime WGPURenderPassEncoderHandle = COpaquePtr
+comptime WGPURenderPipelineHandle = COpaquePtr
+comptime WGPUSamplerHandle = COpaquePtr
+comptime WGPUShaderModuleHandle = COpaquePtr
+comptime WGPUSurfaceHandle = COpaquePtr
+comptime WGPUTextureHandle = COpaquePtr
+comptime WGPUTextureViewHandle = COpaquePtr
 
 # WGPUBool is uint32_t in C
 comptime WGPUBool = UInt32
@@ -44,16 +42,16 @@ comptime WGPU_TRUE: UInt32 = 1
 comptime WGPUFlags = UInt64
 
 # Sentinel / special values
-comptime WGPU_STRLEN: UInt = UInt.MAX              # SIZE_MAX — null-terminated
-comptime WGPU_WHOLE_SIZE: UInt64 = UInt64.MAX
-comptime WGPU_WHOLE_MAP_SIZE: UInt = UInt.MAX
-comptime WGPU_ARRAY_LAYER_COUNT_UNDEFINED: UInt32 = UInt32.MAX
-comptime WGPU_COPY_STRIDE_UNDEFINED: UInt32 = UInt32.MAX
-comptime WGPU_DEPTH_SLICE_UNDEFINED: UInt32 = UInt32.MAX
-comptime WGPU_MIP_LEVEL_COUNT_UNDEFINED: UInt32 = UInt32.MAX
-comptime WGPU_QUERY_SET_INDEX_UNDEFINED: UInt32 = UInt32.MAX
-comptime WGPU_LIMIT_U32_UNDEFINED: UInt32 = UInt32.MAX
-comptime WGPU_LIMIT_U64_UNDEFINED: UInt64 = UInt64.MAX
+comptime WGPU_STRLEN: UInt = UInt.max              # SIZE_MAX — null-terminated
+comptime WGPU_WHOLE_SIZE: UInt64 = UInt64.max
+comptime WGPU_WHOLE_MAP_SIZE: UInt = UInt.max
+comptime WGPU_ARRAY_LAYER_COUNT_UNDEFINED: UInt32 = UInt32.max
+comptime WGPU_COPY_STRIDE_UNDEFINED: UInt32 = UInt32.max
+comptime WGPU_DEPTH_SLICE_UNDEFINED: UInt32 = UInt32.max
+comptime WGPU_MIP_LEVEL_COUNT_UNDEFINED: UInt32 = UInt32.max
+comptime WGPU_QUERY_SET_INDEX_UNDEFINED: UInt32 = UInt32.max
+comptime WGPU_LIMIT_U32_UNDEFINED: UInt32 = UInt32.max
+comptime WGPU_LIMIT_U64_UNDEFINED: UInt64 = UInt64.max
 
 # ---------------------------------------------------------------------------
 # Enum namespaces (constants only — use UInt32 values)

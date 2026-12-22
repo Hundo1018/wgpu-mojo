@@ -21,7 +21,6 @@ from wgpu import (
     WGPUBufferUsage, WGPUShaderStage, WGPU_WHOLE_SIZE,
     WGPUBindGroupEntry, BGL,
 )
-from wgpu._backend.wgpu_native.nulls import null_opaque
 from wgpu.device import Device
 
 comptime W = 480
@@ -181,11 +180,11 @@ def render_scene(mut device: Device, name: String, shade_wgsl: String) raises:
         bgl,
         [
             WGPUBindGroupEntry(
-                null_opaque(), UInt32(0), out_buf.handle().raw,
-                UInt64(0), WGPU_WHOLE_SIZE, null_opaque(), null_opaque()),
+                None, UInt32(0), out_buf.handle().raw,
+                UInt64(0), WGPU_WHOLE_SIZE, None, None),
             WGPUBindGroupEntry(
-                null_opaque(), UInt32(1), params.handle().raw,
-                UInt64(0), WGPU_WHOLE_SIZE, null_opaque(), null_opaque()),
+                None, UInt32(1), params.handle().raw,
+                UInt64(0), WGPU_WHOLE_SIZE, None, None),
         ],
         name + "_bg",
     )

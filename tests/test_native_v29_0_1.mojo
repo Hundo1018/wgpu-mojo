@@ -14,7 +14,6 @@ Requires GPU hardware.
 
 from std.memory import OpaquePointer
 from std.testing import assert_equal
-from wgpu._backend.wgpu_native.nulls import null_opaque
 from wgpu.device import Device
 from wgpu.instance import Instance
 from wgpu._backend.wgpu_native.types import (
@@ -57,12 +56,12 @@ comptime OUT_SIZE: UInt64 = 8
 
 def _storage_entry() -> WGPUBindGroupLayoutEntry:
     return WGPUBindGroupLayoutEntry(
-        null_opaque(), UInt32(0),
+        None, UInt32(0),
         WGPUShaderStage.COMPUTE.value, UInt32(0),
-        WGPUBufferBindingLayout(null_opaque(), UInt32(3), UInt32(0), UInt64(0)),  # Storage
-        WGPUSamplerBindingLayout(null_opaque(), UInt32(0)),
-        WGPUTextureBindingLayout(null_opaque(), UInt32(0), UInt32(0), UInt32(0)),
-        WGPUStorageTextureBindingLayout(null_opaque(), UInt32(0), UInt32(0), UInt32(0)),
+        WGPUBufferBindingLayout(None, UInt32(3), UInt32(0), UInt64(0)),  # Storage
+        WGPUSamplerBindingLayout(None, UInt32(0)),
+        WGPUTextureBindingLayout(None, UInt32(0), UInt32(0), UInt32(0)),
+        WGPUStorageTextureBindingLayout(None, UInt32(0), UInt32(0), UInt32(0)),
     )
 
 
@@ -82,7 +81,7 @@ def _run_and_read(
     var out = device.create_buffer(OUT_SIZE, WGPUBufferUsage.STORAGE | WGPUBufferUsage.COPY_SRC, False, "out")
     var rb = device.create_buffer(OUT_SIZE, WGPUBufferUsage.MAP_READ | WGPUBufferUsage.COPY_DST, False, "rb")
     var bg_entries: List[WGPUBindGroupEntry] = [
-        WGPUBindGroupEntry(null_opaque(), UInt32(0), out.handle().raw, UInt64(0), WGPU_WHOLE_SIZE, null_opaque(), null_opaque())
+        WGPUBindGroupEntry(None, UInt32(0), out.handle().raw, UInt64(0), WGPU_WHOLE_SIZE, None, None)
     ]
     var bg = device.create_bind_group(bgl, bg_entries)
 
@@ -94,7 +93,7 @@ def _run_and_read(
         var data: List[UInt32] = [imm0, imm1]
         cpass.set_immediates(
             UInt32(0), UInt32(8),
-            rebind[OpaquePointer[MutUntrackedOrigin]](data.unsafe_ptr()),
+            rebind[OpaquePointer[MutUnsafeUntrackedOrigin]](data.unsafe_ptr()),
         )
         _ = data^
     cpass.dispatch_workgroups(UInt32(1), UInt32(1), UInt32(1))

@@ -12,7 +12,6 @@ Run from project root:
     pixi run example-compute
 """
 
-from wgpu._backend.wgpu_native.nulls import null_opaque, null_ptr, null_any_ptr
 from wgpu import (
     Instance,
     WGPUBufferUsage, WGPUShaderStage, WGPU_WHOLE_SIZE,
@@ -52,11 +51,11 @@ def make_data(n: Int, start: Float32, stride: Float32) -> List[Float32]:
 def make_storage_entry(binding: UInt32, readonly: Bool) -> WGPUBindGroupLayoutEntry:
     var buf_type = WGPUBufferBindingType.ReadOnlyStorage if readonly else WGPUBufferBindingType.Storage
     return WGPUBindGroupLayoutEntry(
-        null_opaque(), binding, WGPUShaderStage.COMPUTE.value, UInt32(0),
-        WGPUBufferBindingLayout(null_opaque(), buf_type, UInt32(0), UInt64(0)),
-        WGPUSamplerBindingLayout(null_opaque(), UInt32(0)),
-        WGPUTextureBindingLayout(null_opaque(), UInt32(0), UInt32(0), UInt32(0)),
-        WGPUStorageTextureBindingLayout(null_opaque(), UInt32(0), UInt32(0), UInt32(0)),
+        None, binding, WGPUShaderStage.COMPUTE.value, UInt32(0),
+        WGPUBufferBindingLayout(None, buf_type, UInt32(0), UInt64(0)),
+        WGPUSamplerBindingLayout(None, UInt32(0)),
+        WGPUTextureBindingLayout(None, UInt32(0), UInt32(0), UInt32(0)),
+        WGPUStorageTextureBindingLayout(None, UInt32(0), UInt32(0), UInt32(0)),
     )
 
 
@@ -123,11 +122,11 @@ def main() raises:
     # ----------------------------------------------------------------
     var bg_entries: List[WGPUBindGroupEntry] = [
         WGPUBindGroupEntry(
-            null_opaque(), UInt32(0), buf_a.handle().raw, UInt64(0), WGPU_WHOLE_SIZE, null_opaque(), null_opaque()),
+            None, UInt32(0), buf_a.handle().raw, UInt64(0), WGPU_WHOLE_SIZE, None, None),
         WGPUBindGroupEntry(
-            null_opaque(), UInt32(1), buf_b.handle().raw, UInt64(0), WGPU_WHOLE_SIZE, null_opaque(), null_opaque()),
+            None, UInt32(1), buf_b.handle().raw, UInt64(0), WGPU_WHOLE_SIZE, None, None),
         WGPUBindGroupEntry(
-            null_opaque(), UInt32(2), buf_c.handle().raw, UInt64(0), WGPU_WHOLE_SIZE, null_opaque(), null_opaque()),
+            None, UInt32(2), buf_c.handle().raw, UInt64(0), WGPU_WHOLE_SIZE, None, None),
     ]
     var bg = device.create_bind_group(bgl, bg_entries)
 

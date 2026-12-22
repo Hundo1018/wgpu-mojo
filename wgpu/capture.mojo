@@ -14,7 +14,6 @@ Rows are padded to 256 bytes, as texture-to-buffer copies require. Pixels are
 in the texture's own format: a surface is usually BGRA8.
 """
 
-from wgpu._backend.wgpu_native.nulls import null_opaque
 from wgpu._backend.wgpu_native.types import WGPUBufferUsage, WGPUMapMode, WGPUTextureHandle
 from wgpu._backend.wgpu_native.structs import (
     WGPUTexelCopyBufferInfo, WGPUTexelCopyBufferLayout, WGPUTexelCopyTextureInfo,

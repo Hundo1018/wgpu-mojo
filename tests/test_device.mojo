@@ -3,9 +3,7 @@ Integration tests for Device creation and queries.
 Requires GPU hardware.
 """
 
-from wgpu._backend.wgpu_native.nulls import null_opaque, null_ptr, null_any_ptr
 from std.testing import assert_true, assert_false, assert_equal
-from std.memory import OpaquePointer
 from wgpu.device import Device
 from wgpu.instance import Instance
 from wgpu._backend.wgpu_native.types import WGPUFeatureName, WGPU_LIMIT_U32_UNDEFINED
@@ -49,7 +47,7 @@ def test_device_poll() raises:
 def test_queue_available() raises:
     """Queue should be non-null after device creation."""
     var device = create_test_device()
-    assert_true(device.queue().raw != null_opaque())
+    assert_true(Bool(device.queue().raw))
 
 
 def test_graphics_debugger_capture() raises:

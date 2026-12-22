@@ -3,7 +3,6 @@ Integration tests for Buffer creation, write, map, read.
 Requires GPU hardware.
 """
 
-from wgpu._backend.wgpu_native.nulls import null_opaque, null_ptr, null_any_ptr
 from std.testing import assert_true, assert_equal
 from wgpu.device import Device
 from wgpu.instance import Instance
@@ -36,7 +35,7 @@ def test_create_staging_buffer_mapped() raises:
     var buf = device.create_buffer(UInt64(64), usage, True, "staging")
     assert_true(buf)
     var ptr = device._lib[].buffer_get_mapped_range(buf.handle().raw, UInt(0), UInt(64))
-    assert_true(ptr != null_opaque())
+    assert_true(Bool(ptr))
     buf.unmap()
 
 

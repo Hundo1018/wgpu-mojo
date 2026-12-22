@@ -3,16 +3,15 @@ wgpu._core.wgpu_native.buffer — Buffer RAII wrapper with typed MappedBuffer[T]
 
 Key improvement over the old wgpu/buffer.mojo:
 - map_read() / map_write() return MappedBuffer[T] (typed, RAII)
-  instead of raw OpaquePointer[MutUntrackedOrigin]
+  instead of raw COpaquePtr
 - Automatic unmap on MappedBuffer destruction — no manual unmap() needed
 - No Pointer in any public method signature
 """
 
-from std.memory import OpaquePointer
+from wgpu._backend.wgpu_native.cptr import COpaquePtr
 from std.sys import size_of
 from std.memory import ArcPointer
-from wgpu._backend.wgpu_native.loader import WGPULib
-from wgpu._backend.wgpu_native.nulls import null_ptr
+from wgpu._backend.wgpu_native.loader import WGPULib, mapped_or_raise
 from wgpu._backend.wgpu_native.types import (
     WGPUInstanceHandle, WGPUDeviceHandle, WGPUBufferHandle,
     WGPUBufferUsage, WGPUMapMode, WGPU_WHOLE_SIZE,
@@ -39,14 +38,14 @@ struct MappedBuffer[T: ImplicitlyCopyable](Movable):
 
     var _lib:    ArcPointer[WGPULib]
     var _handle: WGPUBufferHandle
-    var _data:   Pointer[Self.T, MutUntrackedOrigin]
+    var _data:   Pointer[Self.T, MutUnsafeUntrackedOrigin]
     var _count:  Int
 
     def __init__(
         out self,
         lib: ArcPointer[WGPULib],
         handle: WGPUBufferHandle,
-        raw: OpaquePointer[MutUntrackedOrigin],
+        raw: Pointer[NoneType, MutUnsafeUntrackedOrigin],
         count: Int,
     ):
         self._lib    = lib
@@ -133,7 +132,7 @@ struct Buffer(Movable, Boolable):
         return BufferHandle(self._handle)
 
     def __bool__(self) -> Bool:
-        return Int(self._handle) != 0
+        return Bool(self._handle)
 
     # ------------------------------------------------------------------
     # Typed mapping (no raw pointers in public API)
@@ -154,9 +153,9 @@ struct Buffer(Movable, Boolable):
         )
         if status != WGPUMapAsyncStatus.Success:
             raise Error("Buffer map (read) failed, status=" + String(status))
-        var raw = self._lib[].buffer_get_const_mapped_range(
+        var raw = mapped_or_raise(self._lib[].buffer_get_const_mapped_range(
             self._handle, UInt(offset), byte_size
-        )
+        ))
         return MappedBuffer[T](self._lib, self._handle, raw, Int(byte_size) // size_of[T]())
 
     def map_write[T: ImplicitlyCopyable](
@@ -174,9 +173,9 @@ struct Buffer(Movable, Boolable):
         )
         if status != WGPUMapAsyncStatus.Success:
             raise Error("Buffer map (write) failed, status=" + String(status))
-        var raw = self._lib[].buffer_get_mapped_range(
+        var raw = mapped_or_raise(self._lib[].buffer_get_mapped_range(
             self._handle, UInt(offset), byte_size
-        )
+        ))
         return MappedBuffer[T](self._lib, self._handle, raw, Int(byte_size) // size_of[T]())
 
     # ------------------------------------------------------------------

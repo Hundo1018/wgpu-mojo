@@ -104,12 +104,12 @@ def main():
     # --- Mojo side: same sizes via pointer arithmetic ---
     msrc = os.path.join(tmp, "sz.mojo")
     with open(msrc, "w") as f:
-        f.write("from wgpu._backend.wgpu_native.nulls import null_ptr\n")
+        f.write("from std.sys import size_of\n")
         for n in names:
             f.write("from %s import %s\n" % (module_of[n], n))
-        f.write("\ndef _sz[T: AnyType]() -> Int:\n    var p = null_ptr[T]()\n    return Int(p + 1) - Int(p)\n\ndef main() raises:\n")
+        f.write("\ndef main() raises:\n")
         for n in names:
-            f.write('    print("%s", _sz[%s]())\n' % (n, n))
+            f.write('    print("%s", size_of[%s]())\n' % (n, n))
     r = subprocess.run(["mojo", "run", "-I", ".", msrc], cwd=ROOT, capture_output=True, text=True, check=False)
     m_sizes = dict(l.split() for l in r.stdout.split("\n") if l.startswith("WGPU") and len(l.split()) == 2)
     if not m_sizes:

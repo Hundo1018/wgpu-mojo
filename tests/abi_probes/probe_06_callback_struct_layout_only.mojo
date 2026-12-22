@@ -8,9 +8,9 @@ from wgpu._backend.wgpu_native.structs import WGPURequestAdapterCallbackInfo
 from wgpu._backend.wgpu_native.types import WGPUCallbackMode
 
 
-def _dummy_ptr(addr: Int) -> OpaquePointer[MutUntrackedOrigin]:
-    return rebind[OpaquePointer[MutUntrackedOrigin]](
-        Pointer[NoneType, MutUntrackedOrigin](unsafe_from_address=addr)
+def _dummy_ptr(addr: Int) -> OpaquePointer[MutUnsafeUntrackedOrigin]:
+    return rebind[OpaquePointer[MutUnsafeUntrackedOrigin]](
+        Pointer[NoneType, MutUnsafeUntrackedOrigin](unsafe_from_address=addr)
     )
 
 

@@ -21,14 +21,14 @@ struct Pending[R: CallbackResult](Movable):
     var _lib: ArcPointer[WGPULib]
     var _instance: WGPUInstanceHandle
     var _device: WGPUDeviceHandle
-    var _slot: Pointer[Self.R, MutUntrackedOrigin]
+    var _slot: Pointer[Self.R, MutUnsafeUntrackedOrigin]
 
     def __init__(
         out self,
         lib: ArcPointer[WGPULib],
         instance: WGPUInstanceHandle,
         device: WGPUDeviceHandle,
-        slot: Pointer[Self.R, MutUntrackedOrigin],
+        slot: Pointer[Self.R, MutUnsafeUntrackedOrigin],
     ):
         self._lib = lib
         self._instance = instance

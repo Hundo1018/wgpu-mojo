@@ -43,7 +43,7 @@ struct ComputePipeline(Movable, Boolable):
         return ComputePipelineHandle(self._handle)
 
     def __bool__(self) -> Bool:
-        return Int(self._handle) != 0
+        return Bool(self._handle)
 
     def get_bind_group_layout(self, index: UInt32) -> BindGroupLayout:
         var h = self._lib[].compute_pipeline_get_bind_group_layout(self._handle, index)
@@ -80,7 +80,7 @@ struct RenderPipeline(Movable, Boolable):
         return RenderPipelineHandle(self._handle)
 
     def __bool__(self) -> Bool:
-        return Int(self._handle) != 0
+        return Bool(self._handle)
 
     def get_bind_group_layout(self, index: UInt32) -> BindGroupLayout:
         var h = self._lib[].render_pipeline_get_bind_group_layout(self._handle, index)

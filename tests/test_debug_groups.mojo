@@ -3,7 +3,6 @@ Tests for debug group/marker methods on encoders.
 Requires GPU hardware.
 """
 
-from wgpu._backend.wgpu_native.nulls import null_opaque, null_ptr, null_any_ptr
 from wgpu._backend.wgpu_native.alloc_guard import raw_alloc
 from std.testing import assert_true
 from wgpu.device import Device
@@ -32,7 +31,7 @@ def test_command_encoder_debug_groups() raises:
     enc.pop_debug_group()
     enc.pop_debug_group()
     var cmd = enc^.finish()
-    assert_true(cmd.raw() != null_opaque())
+    assert_true(cmd.raw() != None)
 
 
 def test_compute_pass_debug_groups() raises:
@@ -45,7 +44,7 @@ def test_compute_pass_debug_groups() raises:
     cpass.pop_debug_group()
     cpass^.end()
     var cmd = enc^.finish()
-    assert_true(cmd.raw() != null_opaque())
+    assert_true(cmd.raw() != None)
 
 
 def test_render_pass_debug_groups() raises:
@@ -64,17 +63,17 @@ def test_render_pass_debug_groups() raises:
     var enc = device.create_command_encoder()
     var color_att_p = raw_alloc[WGPURenderPassColorAttachment](1)
     color_att_p[unsafe_offset=0] = WGPURenderPassColorAttachment(
-        null_opaque(), view.handle().raw, UInt32(0xFFFFFFFF), null_opaque(),
+        None, view.handle().raw, UInt32(0xFFFFFFFF), None,
         UInt32(1), UInt32(1),  # Clear, Store
         WGPUColor(Float64(0.0), Float64(0.0), Float64(0.0), Float64(1.0)),
     )
     var rp_desc_p = raw_alloc[WGPURenderPassDescriptor](1)
     rp_desc_p[unsafe_offset=0] = WGPURenderPassDescriptor(
-        null_opaque(), WGPUStringView.null_view(),
+        None, WGPUStringView.null_view(),
         UInt(1), color_att_p,
-        null_ptr[WGPURenderPassDepthStencilAttachment](),
-        null_opaque(),
-        null_ptr[WGPUPassTimestampWrites](),
+        None,
+        None,
+        None,
     )
     var rpass = enc.begin_render_pass(rp_desc_p)
     # Required: view.handle().raw is embedded in color attachment descriptor.
@@ -87,7 +86,7 @@ def test_render_pass_debug_groups() raises:
     color_att_p.unsafe_free()
     rp_desc_p.unsafe_free()
     var cmd = enc^.finish()
-    assert_true(cmd.raw() != null_opaque())
+    assert_true(cmd.raw() != None)
 
 
 def main() raises:

@@ -11,6 +11,35 @@ upstream's own version bump looks. wgpu-native renumbered its entire
 
 ## [Unreleased]
 
+### Changed
+
+- **Mojo 1.3.0 is required** (`mojo >=1.3.0,<2`; the conda recipe builds with
+  1.3.0, MAX interop with 26.8). 1.2 no longer compiles this source.
+- **C pointers that may be NULL are `Optional[Pointer]`** (#38):
+  `CPtr[T]` for `T*`, `COpaquePtr` for `void*` and every handle, both exported
+  from `wgpu`. `None` is NULL; same size and C ABI as a pointer. Test one with
+  `if p:` or `if case .some(x) = p:` instead of comparing it with a null helper.
+- A mapped range that wgpu returns as NULL (offset or size outside what was
+  mapped) now raises instead of handing back a null pointer.
+
+### Removed
+
+- `null_opaque()`, `null_ptr[T]()`, `null_any_ptr[T]()` and `NullablePointer`.
+  They built a `Pointer` from address 0, which Mojo 1.3 aborts on. Write `None`,
+  or `COpaquePtr(None)` directly in a `lib.call[...]`.
+
+### Fixed
+
+- The loader forwarded its argument pack whole. Mojo 1.3 passes that as one
+  pointer, so every C call with arguments read garbage, with no compile error.
+  `tests/test_callback_abi.mojo` now goes through the wrapper without a GPU.
+- A bare `None` in `lib.call[...]` has no bytes and would leave the C argument
+  out; it is now a compile error.
+- `fire_simulation`, `metaballs`, `plasma`, `raymarch` and `hello-fire` divided
+  `perf_counter()`, which is in seconds, by 1e9, so their animations stood still.
+- `rendercanvas-mojo` compiles again (its `alloc[T](n)` calls had been removed
+  from Mojo).
+
 ### Added
 
 - **Analog axis input** (#29): `InputEventType.AXIS = 5` and

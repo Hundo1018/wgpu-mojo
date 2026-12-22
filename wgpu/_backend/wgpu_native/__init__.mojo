@@ -2,7 +2,6 @@
 
 from wgpu._backend.wgpu_native.loader import WGPULib
 from wgpu._backend.wgpu_native.target import WGPU_LINK_STATIC, WGPU_TARGET_WEB
-from wgpu._backend.wgpu_native.nulls import null_opaque, null_ptr, null_any_ptr
 from wgpu._backend.wgpu_native.alloc_guard import AllocGuard
 from wgpu._backend.wgpu_native.handles import (
     AdapterHandle, DeviceHandle, QueueHandle, BufferHandle,

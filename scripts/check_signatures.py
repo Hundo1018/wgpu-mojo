@@ -14,13 +14,17 @@ header declaration:
                  function, and one with a return type must not
 
   * argument sizes — for the call sites whose arguments are exactly the
-                     enclosing method's parameters (175 of 185), each argument's
+                     enclosing method's parameters, each argument's
                      byte size must equal its C parameter's. Sizes are measured,
                      not mapped: `gcc sizeof()` on one side, pointer arithmetic
                      in Mojo on the other, so there is no type table to drift.
                      Catches the confusions that a name map would miss anyway,
                      e.g. a UInt32 passed where the C API takes uint64_t — a
                      live risk with the bitflag parameters.
+
+  * nullability — a parameter the header marks WGPU_NULLABLE must be `CPtr`
+                  (Optional[Pointer]) in the loader, not `Pointer`: a Mojo
+                  Pointer cannot hold NULL, so callers could not leave it out
 
 Also checks the other direction: the `abi("C")` callbacks in callbacks.mojo
 that wgpu-native calls. Each is tagged `# C typedef: WGPUXCallback`, and must
@@ -208,12 +212,13 @@ def measure_mojo_sizes(types):
     tmp = tempfile.mkdtemp()
     src = os.path.join(tmp, "t.mojo")
     with open(src, "w") as f:
-        f.write("from wgpu._backend.wgpu_native.nulls import null_ptr\n")
+        f.write("from std.sys import size_of\n")
+        f.write("from wgpu._backend.wgpu_native.cptr import *\n")
         f.write("from wgpu._backend.wgpu_native.types import *\n")
         f.write("from wgpu._backend.wgpu_native.structs import *\n")
-        f.write("\ndef _sz[T: AnyType]() -> Int:\n    var p = null_ptr[T]()\n    return Int(p.unsafe_offset(1)) - Int(p)\n\ndef main() raises:\n")
+        f.write("\ndef main() raises:\n")
         for i, t in enumerate(concrete):
-            f.write('    print("%d", _sz[%s]())\n' % (i, t))
+            f.write('    print("%d", size_of[%s]())\n' % (i, t))
     r = subprocess.run(["mojo", "run", "-I", ".", src], cwd=ROOT, capture_output=True, text=True, check=False)
     sizes = {}
     for line in r.stdout.split("\n"):
@@ -275,7 +280,9 @@ def main():
             continue
         for k, (mt, ct) in enumerate(zip(mojo_types, ptypes, strict=True)):
             ms, cs = m_sizes.get(mt), c_sizes.get(ct)
-            if ms is None or cs is None or ms != cs:
+            if "WGPU_NULLABLE" in ct and mt.startswith("Pointer["):
+                bad.append((line, sym, f"arg {k+1}", f"{mt} cannot be NULL", "header says WGPU_NULLABLE: use CPtr"))
+            elif ms is None or cs is None or ms != cs:
                 bad.append((line, sym, f"arg {k+1}",
                             f"{mt} = {ms}B", f"{ct} = {cs}B"))
 

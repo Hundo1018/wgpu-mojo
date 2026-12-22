@@ -3,7 +3,6 @@ Integration tests for Instance creation.
 Requires: libwgpu_native.so, libwgpu_mojo_cb.so, GPU hardware.
 """
 
-from wgpu._backend.wgpu_native.nulls import null_opaque, null_ptr, null_any_ptr
 from wgpu._backend.wgpu_native.alloc_guard import raw_alloc
 from std.testing import assert_true, assert_false, assert_equal, assert_not_equal
 from wgpu.instance import Instance, instance_limits
@@ -34,14 +33,14 @@ def test_create_instance() raises:
     var lib = WGPULib()
     var desc_p = raw_alloc[WGPUInstanceDescriptor](1)
     desc_p[] = WGPUInstanceDescriptor(
-        null_opaque(),
+        None,
         UInt(0),
         None,
         None,
     )
     var inst = lib.create_instance(desc_p)
     desc_p.unsafe_free()
-    assert_true(inst != null_opaque())
+    assert_true(Bool(inst))
     lib.instance_release(inst)
 
 
@@ -50,7 +49,7 @@ def test_enumerate_adapters() raises:
     var lib = WGPULib()
     var desc_p = raw_alloc[WGPUInstanceDescriptor](1)
     desc_p[] = WGPUInstanceDescriptor(
-        null_opaque(), UInt(0),
+        None, UInt(0),
         None,
         None,
     )
@@ -58,14 +57,14 @@ def test_enumerate_adapters() raises:
     desc_p.unsafe_free()
     var count = lib.enumerate_adapters(
         inst,
-        null_opaque(),
-        null_ptr[WGPUAdapterHandle](),
+        None,
+        None,
     )
     print("Adapter count:", count)
     assert_true(count > UInt(0))
     var adapters = raw_alloc[WGPUAdapterHandle](Int(count))
-    _ = lib.enumerate_adapters(inst, null_opaque(), adapters)
-    assert_true(adapters[unsafe_offset=0] != null_opaque())
+    _ = lib.enumerate_adapters(inst, None, adapters)
+    assert_true(Bool(adapters[unsafe_offset=0]))
     for i in range(Int(count)):
         lib.adapter_release(adapters[unsafe_offset=i])
     adapters.unsafe_free()
@@ -87,7 +86,7 @@ def test_adapter_info_fields() raises:
     var instance = Instance()
     var adapter = instance.request_adapter()
     var info = adapter.adapter_info()
-    assert_true(info.vendor.data != null_any_ptr())
+    assert_true(Bool(info.vendor.data))
 
 
 def test_get_version_via_instance() raises:

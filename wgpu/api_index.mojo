@@ -161,8 +161,8 @@ def api_index() -> String:
   WGPUAdapterInfo             — vendor, architecture, device, description + type fields
   WGPUPassTimestampWrites     — timestamp query writes for a render / compute pass descriptor
   WGPUTextureHandle           — the raw texture handle (the newtype is TextureHandle)
-  null_opaque()               — a null OpaquePointer[MutUntrackedOrigin]
-  null_ptr[T]()               — a null Pointer[T, MutUntrackedOrigin]
+  COpaquePtr                  — void* or an opaque handle that may be null; pass None for NULL
+  CPtr[T]                     — T* that may be null; .value() is the Pointer
   raw_alloc[T](count)         — heap storage for `count` T that the caller frees (descriptor arrays)
   WGPUStringView              — FFI string type { data, length }
   str_to_sv(ref s: String)    — borrow a String as WGPUStringView for FFI calls

@@ -9,7 +9,6 @@ these tests would crash or fail rather than quietly pass.
 Requires GPU hardware.
 """
 
-from wgpu._backend.wgpu_native.nulls import null_opaque
 from std.testing import assert_true, assert_equal
 from wgpu.device import Device
 from wgpu.instance import Instance
@@ -35,14 +34,14 @@ def create_test_device() raises -> Device:
 
 def make_bgl_entry(binding: UInt32) -> WGPUBindGroupLayoutEntry:
     return WGPUBindGroupLayoutEntry(
-        null_opaque(),
+        None,
         binding,
         WGPUShaderStage.COMPUTE.value,
         UInt32(0),
-        WGPUBufferBindingLayout(null_opaque(), UInt32(3), UInt32(0), UInt64(0)),
-        WGPUSamplerBindingLayout(null_opaque(), UInt32(0)),
-        WGPUTextureBindingLayout(null_opaque(), UInt32(0), UInt32(0), UInt32(0)),
-        WGPUStorageTextureBindingLayout(null_opaque(), UInt32(0), UInt32(0), UInt32(0)),
+        WGPUBufferBindingLayout(None, UInt32(3), UInt32(0), UInt64(0)),
+        WGPUSamplerBindingLayout(None, UInt32(0)),
+        WGPUTextureBindingLayout(None, UInt32(0), UInt32(0), UInt32(0)),
+        WGPUStorageTextureBindingLayout(None, UInt32(0), UInt32(0), UInt32(0)),
     )
 
 
@@ -69,7 +68,7 @@ def test_clone_shares_handle() raises:
     var sampler = device.create_sampler(label="clone_sampler")
     var copy = sampler.clone()
     assert_equal(
-        Int(sampler.handle().raw), Int(copy.handle().raw),
+        Int(sampler.handle().raw.value()), Int(copy.handle().raw.value()),
         "clone() must share the handle, not allocate a new object",
     )
     _ = sampler^

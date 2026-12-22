@@ -10,6 +10,7 @@ A solid-colour triangle, so a captured frame can be checked pixel by pixel:
 CLEAR at the corners, TRIANGLE at the centre.
 """
 
+from wgpu._backend.wgpu_native.cptr import COpaquePtr
 from wgpu.device import Device
 from wgpu.pipeline import RenderPipeline
 from wgpu._backend.wgpu_native.types import WGPUTextureHandle
@@ -45,7 +46,7 @@ struct TriangleApp(Movable):
     def __init__(out self, device: Device, color_format: UInt32) raises:
         var shader = device.create_shader_module_wgsl(TRIANGLE_WGSL, "triangle")
         var layout = device.create_pipeline_layout(
-            List[OpaquePointer[MutUntrackedOrigin]](), "triangle_layout"
+            List[COpaquePtr](), "triangle_layout"
         )
         self._pipeline = device.create_render_pipeline(
             shader, "vs_main", "fs_main", color_format, layout,

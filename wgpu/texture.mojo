@@ -2,10 +2,9 @@
 Texture and TextureView RAII wrappers.
 """
 
-from std.memory import OpaquePointer
+from wgpu._backend.wgpu_native.cptr import COpaquePtr
 from std.memory import ArcPointer
 from wgpu._backend.wgpu_native.loader import WGPULib
-from wgpu._backend.wgpu_native.nulls import null_opaque, null_ptr, null_any_ptr
 from wgpu._backend.wgpu_native.types import WGPUTextureHandle, WGPUTextureViewHandle
 from wgpu._backend.wgpu_native.structs import WGPUTextureViewDescriptor, WGPUStringView, str_to_sv
 from wgpu._backend.wgpu_native.handles import TextureHandle, TextureViewHandle
@@ -42,7 +41,7 @@ struct TextureView(Movable, Boolable):
         return TextureViewHandle(self._handle)
 
     def __bool__(self) -> Bool:
-        return Int(self._handle) != 0
+        return Bool(self._handle)
 
 struct Texture(Movable, Boolable):
     """RAII wrapper around a WGPUTexture."""
@@ -61,7 +60,7 @@ struct Texture(Movable, Boolable):
     def __deinit__(deinit self):
         self._lib[].texture_release(self._handle)
 
-    def native_metal_texture(self) -> OpaquePointer[MutUntrackedOrigin]:
+    def native_metal_texture(self) -> COpaquePtr:
         """Underlying `MTLTexture`, or null on non-Metal backends."""
         return self._lib[].texture_get_native_metal_texture(self._handle)
 
@@ -79,7 +78,7 @@ struct Texture(Movable, Boolable):
         return TextureHandle(self._handle)
 
     def __bool__(self) -> Bool:
-        return Int(self._handle) != 0
+        return Bool(self._handle)
 
     def width(self) -> UInt32:
         return self._lib[].texture_get_width(self._handle)
@@ -105,13 +104,13 @@ struct Texture(Movable, Boolable):
     def create_view_default(self) raises -> TextureView:
         var h = self._lib[].texture_create_view(
             self._handle,
-            null_ptr[WGPUTextureViewDescriptor](),
+            None,
         )
         return TextureView(self._lib, h)
 
     def create_view(
         self,
-        desc: Pointer[WGPUTextureViewDescriptor, MutUntrackedOrigin],
+        desc: Pointer[WGPUTextureViewDescriptor, MutUnsafeUntrackedOrigin],
     ) raises -> TextureView:
         var h = self._lib[].texture_create_view(self._handle, desc)
         return TextureView(self._lib, h)

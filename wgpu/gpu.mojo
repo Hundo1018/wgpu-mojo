@@ -32,7 +32,6 @@ from wgpu.command import CommandBuffer, CommandEncoder
 from wgpu.descriptors import BGL
 from wgpu._backend.wgpu_native.types import WGPUBufferUsage, WGPU_WHOLE_SIZE
 from wgpu._backend.wgpu_native.structs import WGPUBindGroupEntry, WGPUBindGroupLayoutEntry
-from wgpu._backend.wgpu_native.nulls import null_opaque, null_ptr
 from wgpu._backend.wgpu_native.handles import BufferHandle, SamplerHandle, TextureViewHandle
 
 
@@ -226,7 +225,7 @@ struct GPU(Movable):
         var bg_entries = List[WGPUBindGroupEntry]()
         for i in range(len(buffers)):
             bg_entries.append(WGPUBindGroupEntry(
-                null_opaque(), UInt32(i),
+                None, UInt32(i),
                 buffers[i].raw,
                 UInt64(0), WGPU_WHOLE_SIZE,
                 SamplerHandle.null().raw,

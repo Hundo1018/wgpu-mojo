@@ -42,7 +42,7 @@ struct BindGroupLayout(Movable, Boolable):
         return BindGroupLayoutHandle(self._handle)
 
     def __bool__(self) -> Bool:
-        return Int(self._handle) != 0
+        return Bool(self._handle)
 
 struct BindGroup(Movable, Boolable):
     """RAII wrapper around a WGPUBindGroup."""
@@ -75,5 +75,5 @@ struct BindGroup(Movable, Boolable):
         return BindGroupHandle(self._handle)
 
     def __bool__(self) -> Bool:
-        return Int(self._handle) != 0
+        return Bool(self._handle)
 

@@ -45,17 +45,15 @@ extra-args = ["-I", "."]
 compilers = ["c","cxx","gcc"]
 
 [package.host-dependencies]
-# TEMPORARY CAP (2026-12-19): Mojo 1.3.0 makes Pointer/OpaquePointer abort when
-# built from address 0, and every nullable FFI field here is built that way
-# (wgpu/_backend/wgpu_native/nulls.mojo). Until the nullable-pointer migration
-# lands, a fresh solve must not pick 1.3: restore "<2" in all four places then.
-mojo-compiler = ">=1.2.0,<1.3"
+# Floor 1.3.0: a nullable C pointer is Optional[Pointer] (wgpu/_backend/wgpu_native/cptr.mojo), which has the
+# size of a pointer only since 1.3.
+mojo-compiler = ">=1.3.0,<2"
 
 [package.build-dependencies]
-mojo-compiler = ">=1.2.0,<1.3"
+mojo-compiler = ">=1.3.0,<2"
 
 [package.run-dependencies]
-mojo-compiler = ">=1.2.0,<1.3"
+mojo-compiler = ">=1.3.0,<2"
 # The wgpu package includes wgpu.rendercanvas, which dlopens libglfw at runtime,
 # and every path through it dlopens libwgpu_native. Declaring both here is what
 # stops a downstream `pixi add --git` from failing at runtime rather than at
@@ -70,7 +68,7 @@ glfw = ">=3.4,<4"
 env = { LD_LIBRARY_PATH = "ffi/lib:$CONDA_PREFIX/lib:$LD_LIBRARY_PATH", DYLD_LIBRARY_PATH = "ffi/lib:$CONDA_PREFIX/lib:$DYLD_LIBRARY_PATH" }
 
 [dependencies]
-mojo = ">=1.2.0,<1.3"
+mojo = ">=1.3.0,<2"
 glfw = ">=3.4,<4"
 # Dev only (`pixi run lint`, scripts/lint.py): the package's own dependencies are the [package.*] tables above.
 ruff = ">=0.17.6,<0.18"
@@ -86,7 +84,7 @@ shellcheck = ">=0.11.0,<0.12"
 # feature keeps the default environment, every `pixi run <task>`, and the
 # published conda package free of it: only `pixi run -e maxinterop ...` pays.
 [feature.maxinterop.dependencies]
-max = ">=26.7,<27"
+max = ">=26.8,<27"
 
 [feature.maxinterop.tasks]
 test-max-interop    = { cmd = "mojo run -I . tests/test_max_interop.mojo", depends-on = ["build-callbacks"] }
