@@ -220,6 +220,12 @@ declines the platforms this project does not test.
   rose to `0.2.6` and **pixi >=0.77.0 is now the minimum for building
   wgpu-mojo from source**. Consumers on older pixi get a solver error naming the
   backend instead of a script failure buried in build output.
+
+  On 2026-12-22 the floor rose again, to `0.3`: that release ships a library as
+  source by default (one `noarch` package, compiled by the consumer's Mojo) and
+  rejects `pkg.extra-args` for it, while 0.2.x needs `-I .` to precompile the
+  package. One configuration cannot serve both. 0.3 asks for api `>=7,<8` like
+  0.2.6, so pixi >=0.77.0 is still the minimum.
 - **rattler-build** (`conda.recipe/recipe.yaml`) builds the **published `.conda`**:
   the compiled `wgpu` package plus both C bridges, with `wgpu-native` and `glfw`
   as declared dependencies. Installing it needs no post-install step. This is the

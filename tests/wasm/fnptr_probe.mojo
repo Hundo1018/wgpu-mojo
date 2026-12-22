@@ -17,10 +17,10 @@ def add1(x: Int32) abi("C") -> Int32:
 
 @export
 def fnptr_add1() abi("C") -> UInt64:
-    return UInt64(Int(c_fn_ptr(add1)))
+    return UInt64(Int(c_fn_ptr(add1).value()))
 
 
 @export
 def fnptr_buffer_map_callback() abi("C") -> UInt64:
     # What the loader stores in WGPUBufferMapCallbackInfo.callback.
-    return UInt64(Int(buffer_map_callback()))
+    return UInt64(Int(buffer_map_callback().value()))

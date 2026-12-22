@@ -31,7 +31,7 @@ for app in "${APPS[@]}"; do
     wasm-ld --fatal-warnings -mwasm64 --no-entry --export-memory --export-table --allow-undefined -z stack-size=1048576 \
         --export=mw_alloc --export=mw_free $exports -o $OUT/$app.wasm $OUT/$app.o $OUT/wasm_rt.o
     llvm-nm -u $OUT/$app.o | awk '{print \$2}' | grep -v '^wgpu' | grep -vxE '__indirect_function_table|__stack_pointer' \
-        | grep -vxE 'KGEN_.*|dup|fclose|fdopen|fflush|write' > $OUT/$app.undefined || true
+        | grep -vxE 'KGEN_.*|close|dup|fclose|fdopen|fflush|write' > $OUT/$app.undefined || true
   "
   if [ -s "$OUT/$app.undefined" ]; then
     echo "build-web: $app: undefined symbols outside wgpu*:" >&2; cat "$OUT/$app.undefined" >&2; exit 1
