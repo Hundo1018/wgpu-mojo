@@ -5,7 +5,6 @@ CommandEncoder RAII wrapper.
 from std.memory import ArcPointer
 from wgpu._backend.wgpu_native.loader import WGPULib
 from wgpu._backend.wgpu_native.alloc_guard import raw_alloc
-from wgpu._backend.wgpu_native.nulls import null_opaque, null_ptr, null_any_ptr
 from wgpu._backend.wgpu_native.types import (
     WGPUCommandEncoderHandle, WGPUCommandBufferHandle,
     WGPUComputePassEncoderHandle, WGPURenderPassEncoderHandle,
@@ -79,7 +78,7 @@ struct CommandBuffer(Movable, Boolable):
         return self._handle
 
     def __bool__(self) -> Bool:
-        return Int(self._handle) != 0
+        return Bool(self._handle)
 
 
 struct CommandEncoder(Movable, not Deinitable else "Must call finish() or abandon()"):
@@ -114,13 +113,13 @@ struct CommandEncoder(Movable, not Deinitable else "Must call finish() or abando
     ) -> ComputePassEncoder:
         var label_sv = str_to_sv(label) if label.byte_length() > 0 else WGPUStringView.null_view()
         var desc_p = raw_alloc[WGPUComputePassDescriptor](1)
-        desc_p[] = WGPUComputePassDescriptor(null_opaque(), label_sv, null_opaque())
+        desc_p[] = WGPUComputePassDescriptor(None, label_sv, None)
         var result = self._lib[].command_encoder_begin_compute_pass(self._handle, desc_p)
         desc_p.unsafe_free()
         return ComputePassEncoder(self._lib, result)
 
     def begin_render_pass(
-        self, desc: Pointer[WGPURenderPassDescriptor, MutUntrackedOrigin]
+        self, desc: Pointer[WGPURenderPassDescriptor, MutUnsafeUntrackedOrigin]
     ) -> RenderPassEncoder:
         var result = self._lib[].command_encoder_begin_render_pass(self._handle, desc)
         return RenderPassEncoder(self._lib, result)
@@ -140,10 +139,10 @@ struct CommandEncoder(Movable, not Deinitable else "Must call finish() or abando
 
         var color_att_p = raw_alloc[WGPURenderPassColorAttachment](1)
         color_att_p[unsafe_offset=0] = WGPURenderPassColorAttachment(
-            null_opaque(),
+            None,
             view.handle().raw,
             UInt32(0xFFFFFFFF),
-            null_opaque(),
+            None,
             UInt32(2),
             UInt32(1),
             clear_color,
@@ -151,13 +150,13 @@ struct CommandEncoder(Movable, not Deinitable else "Must call finish() or abando
 
         var rp_desc_p = raw_alloc[WGPURenderPassDescriptor](1)
         rp_desc_p[unsafe_offset=0] = WGPURenderPassDescriptor(
-            null_opaque(),
+            None,
             label_sv,
             UInt(1),
             color_att_p,
-            null_ptr[WGPURenderPassDepthStencilAttachment](),
-            null_opaque(),
-            null_ptr[WGPUPassTimestampWrites](),
+            None,
+            None,
+            None,
         )
 
         var result = self._lib[].command_encoder_begin_render_pass(self._handle, rp_desc_p)
@@ -183,17 +182,17 @@ struct CommandEncoder(Movable, not Deinitable else "Must call finish() or abando
 
         var color_att_p = raw_alloc[WGPURenderPassColorAttachment](1)
         color_att_p[unsafe_offset=0] = WGPURenderPassColorAttachment(
-            null_opaque(),
+            None,
             view.handle().raw,
             UInt32(0xFFFFFFFF),
-            null_opaque(),
+            None,
             UInt32(2),
             UInt32(1),
             clear_color,
         )
         var depth_att_p = raw_alloc[WGPURenderPassDepthStencilAttachment](1)
         depth_att_p[unsafe_offset=0] = WGPURenderPassDepthStencilAttachment(
-            null_opaque(),
+            None,
             depth_view.handle().raw,
             UInt32(2),  # depth load: Clear
             UInt32(1),  # depth store: Store
@@ -204,13 +203,13 @@ struct CommandEncoder(Movable, not Deinitable else "Must call finish() or abando
 
         var rp_desc_p = raw_alloc[WGPURenderPassDescriptor](1)
         rp_desc_p[unsafe_offset=0] = WGPURenderPassDescriptor(
-            null_opaque(),
+            None,
             label_sv,
             UInt(1),
             color_att_p,
             depth_att_p,
-            null_opaque(),
-            null_ptr[WGPUPassTimestampWrites](),
+            None,
+            None,
         )
 
         var result = self._lib[].command_encoder_begin_render_pass(self._handle, rp_desc_p)
@@ -232,7 +231,7 @@ struct CommandEncoder(Movable, not Deinitable else "Must call finish() or abando
         """
         var view_h = self._lib[].texture_create_view(
             surface_texture,
-            null_ptr[WGPUTextureViewDescriptor](),
+            None,
         )
         var view = TextureView(self._lib, view_h)
         return self.begin_render_pass_clear(view^, clear_color, label)
@@ -248,7 +247,7 @@ struct CommandEncoder(Movable, not Deinitable else "Must call finish() or abando
         """`begin_surface_clear_pass` plus a depth attachment (see `begin_render_pass_clear_depth`)."""
         var view_h = self._lib[].texture_create_view(
             surface_texture,
-            null_ptr[WGPUTextureViewDescriptor](),
+            None,
         )
         var view = TextureView(self._lib, view_h)
         return self.begin_render_pass_clear_depth(view^, depth_view, clear_color, depth_clear, label)
@@ -284,17 +283,17 @@ struct CommandEncoder(Movable, not Deinitable else "Must call finish() or abando
 
     def copy_buffer_to_texture(
         self,
-        src: Pointer[WGPUTexelCopyBufferInfo, MutUntrackedOrigin],
-        dst: Pointer[WGPUTexelCopyTextureInfo, MutUntrackedOrigin],
-        size: Pointer[WGPUExtent3D, MutUntrackedOrigin],
+        src: Pointer[WGPUTexelCopyBufferInfo, MutUnsafeUntrackedOrigin],
+        dst: Pointer[WGPUTexelCopyTextureInfo, MutUnsafeUntrackedOrigin],
+        size: Pointer[WGPUExtent3D, MutUnsafeUntrackedOrigin],
     ):
         self._lib[].command_encoder_copy_buffer_to_texture(self._handle, src, dst, size)
 
     def copy_texture_to_buffer(
         self,
-        src: Pointer[WGPUTexelCopyTextureInfo, MutUntrackedOrigin],
-        dst: Pointer[WGPUTexelCopyBufferInfo, MutUntrackedOrigin],
-        size: Pointer[WGPUExtent3D, MutUntrackedOrigin],
+        src: Pointer[WGPUTexelCopyTextureInfo, MutUnsafeUntrackedOrigin],
+        dst: Pointer[WGPUTexelCopyBufferInfo, MutUnsafeUntrackedOrigin],
+        size: Pointer[WGPUExtent3D, MutUnsafeUntrackedOrigin],
     ):
         self._lib[].command_encoder_copy_texture_to_buffer(self._handle, src, dst, size)
 
@@ -366,9 +365,9 @@ struct CommandEncoder(Movable, not Deinitable else "Must call finish() or abando
 
     def copy_texture_to_texture(
         self,
-        src: Pointer[WGPUTexelCopyTextureInfo, MutUntrackedOrigin],
-        dst: Pointer[WGPUTexelCopyTextureInfo, MutUntrackedOrigin],
-        size: Pointer[WGPUExtent3D, MutUntrackedOrigin],
+        src: Pointer[WGPUTexelCopyTextureInfo, MutUnsafeUntrackedOrigin],
+        dst: Pointer[WGPUTexelCopyTextureInfo, MutUnsafeUntrackedOrigin],
+        size: Pointer[WGPUExtent3D, MutUnsafeUntrackedOrigin],
     ):
         self._lib[].command_encoder_copy_texture_to_texture(self._handle, src, dst, size)
 
@@ -464,7 +463,7 @@ struct CommandEncoder(Movable, not Deinitable else "Must call finish() or abando
         """
         var label_sv = str_to_sv(label) if label.byte_length() > 0 else WGPUStringView.null_view()
         var desc_p = raw_alloc[WGPUCommandBufferDescriptor](1)
-        desc_p[] = WGPUCommandBufferDescriptor(null_opaque(), label_sv)
+        desc_p[] = WGPUCommandBufferDescriptor(None, label_sv)
         var result = self._lib[].command_encoder_finish(self._handle, desc_p)
         desc_p.unsafe_free()
         # Release the encoder handle — no __del__ on a `not Deinitable` type.

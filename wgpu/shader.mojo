@@ -4,7 +4,6 @@ ShaderModule RAII wrapper.
 
 from std.memory import ArcPointer
 from wgpu._backend.wgpu_native.loader import WGPULib
-from wgpu._backend.wgpu_native.nulls import null_opaque
 from wgpu._backend.wgpu_native.types import WGPUDeviceHandle, WGPUShaderModuleHandle, WGPUInstanceHandle, WGPUCallbackMode
 from wgpu._backend.wgpu_native.structs import WGPUStringView, str_to_sv
 from wgpu._backend.wgpu_native.handles import ShaderModuleHandle
@@ -50,5 +49,5 @@ struct ShaderModule(Movable, Boolable):
         return ShaderModuleHandle(self._handle)
 
     def __bool__(self) -> Bool:
-        return Int(self._handle) != 0
+        return Bool(self._handle)
 

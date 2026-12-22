@@ -18,7 +18,7 @@ channels = ["https://conda.modular.com/max", "conda-forge"]
 preview = ["pixi-build"]
 ```
 
-The package has been verified on Mojo `1.0.0`.
+The package has been verified on Mojo `1.3.0`.
 
 ## Quick start
 

@@ -2,9 +2,9 @@
 
 from std.memory import OpaquePointer
 
-comptime CallbackType = def(UInt32, OpaquePointer[MutUntrackedOrigin], OpaquePointer[MutUntrackedOrigin]) -> None
+comptime CallbackType = def(UInt32, OpaquePointer[MutUnsafeUntrackedOrigin], OpaquePointer[MutUnsafeUntrackedOrigin]) -> None
 
-def c_callback(status: UInt32, ud1: OpaquePointer[MutUntrackedOrigin], ud2: OpaquePointer[MutUntrackedOrigin]) abi("C"):
+def c_callback(status: UInt32, ud1: OpaquePointer[MutUnsafeUntrackedOrigin], ud2: OpaquePointer[MutUnsafeUntrackedOrigin]) abi("C"):
     _ = status
     _ = ud1
     _ = ud2

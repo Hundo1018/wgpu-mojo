@@ -3,7 +3,7 @@ Tests for RenderPipeline creation and headless render pass.
 Requires GPU hardware.
 """
 
-from std.memory import OpaquePointer
+from wgpu._backend.wgpu_native.cptr import COpaquePtr
 from std.testing import assert_true, assert_equal
 from wgpu.device import Device
 from wgpu.instance import Instance
@@ -49,7 +49,7 @@ def test_create_render_pipeline() raises:
     var shader = device.create_shader_module_wgsl(TRIANGLE_WGSL, "triangle")
     assert_true(shader)
 
-    var pl = device.create_pipeline_layout(List[OpaquePointer[MutUntrackedOrigin]](), "render_pl")
+    var pl = device.create_pipeline_layout(List[COpaquePtr](), "render_pl")
     var pipeline = device.create_render_pipeline(
         shader, "vs_main", "fs_main", TEX_FMT, pl,
     )
@@ -62,7 +62,7 @@ def test_headless_render_pass() raises:
     var shader = device.create_shader_module_wgsl(TRIANGLE_WGSL, "triangle")
 
     # Build render pipeline
-    var pl = device.create_pipeline_layout(List[OpaquePointer[MutUntrackedOrigin]](), "render_pl")
+    var pl = device.create_pipeline_layout(List[COpaquePtr](), "render_pl")
     var pipeline = device.create_render_pipeline(
         shader, "vs_main", "fs_main", TEX_FMT, pl,
     )
@@ -137,7 +137,7 @@ def _center_pixel(with_depth: Bool) raises -> Tuple[UInt8, UInt8]:
     """Draw near-red then far-green over the same pixels; return the centre pixel's (r, g)."""
     var device = create_test_device()
     var shader = device.create_shader_module_wgsl(DEPTH_WGSL, "depth")
-    var pl = device.create_pipeline_layout(List[OpaquePointer[MutUntrackedOrigin]](), "depth_pl")
+    var pl = device.create_pipeline_layout(List[COpaquePtr](), "depth_pl")
     var tex = device.create_texture(
         TEX_WIDTH, TEX_HEIGHT, UInt32(1), TEX_FMT,
         WGPUTextureUsage.RENDER_ATTACHMENT | WGPUTextureUsage.COPY_SRC,

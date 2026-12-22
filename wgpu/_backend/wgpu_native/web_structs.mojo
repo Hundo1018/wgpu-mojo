@@ -12,6 +12,6 @@ comptime WGPU_STYPE_SURFACE_SOURCE_CANVAS_HTML_SELECTOR: UInt32 = 0x00050000
 
 
 @fieldwise_init
-struct WGPUSurfaceSourceCanvasHTMLSelector(TrivialRegisterPassable):
+struct WGPUSurfaceSourceCanvasHTMLSelector(RegisterPassable, ImplicitlyCopyable):
     var chain: WGPUChainedStruct
     var selector: WGPUStringView

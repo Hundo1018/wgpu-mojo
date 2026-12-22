@@ -12,10 +12,9 @@ render into.  The normal flow is:
     surface.present()
 """
 
-from std.memory import OpaquePointer
+from wgpu._backend.wgpu_native.cptr import COpaquePtr
 from std.memory import ArcPointer
 from wgpu._backend.wgpu_native.loader import WGPULib
-from wgpu._backend.wgpu_native.nulls import null_opaque, null_ptr, null_any_ptr
 from wgpu._backend.wgpu_native.types import (
     WGPUSurfaceHandle, WGPUInstanceHandle, WGPUAdapterHandle, WGPUDeviceHandle, WGPUTextureHandle,
     WGPUTextureUsage, WGPUSType, WGPUPresentMode, WGPUCompositeAlphaMode,
@@ -37,7 +36,7 @@ from wgpu._backend.wgpu_native.web_structs import (
 
 
 @fieldwise_init
-struct SurfaceFrame(TrivialRegisterPassable):
+struct SurfaceFrame(RegisterPassable, ImplicitlyCopyable):
     """Return value from Surface.get_current_texture().
 
     Use is_renderable() to check whether the frame is safe to draw into.
@@ -90,7 +89,7 @@ struct Surface(Movable):
         self._height = move._height
 
     def __deinit__(deinit self):
-        if Int(self._handle) != 0:
+        if Bool(self._handle):
             self._lib[].surface_unconfigure(self._handle)
         self._lib[].surface_release(self._handle)
 
@@ -146,14 +145,14 @@ struct Surface(Movable):
         var fmt: UInt32 = 0x1B  # Bgra8Unorm fallback
         with AllocGuard[WGPUSurfaceCapabilities](1) as caps_p:
             caps_p[] = WGPUSurfaceCapabilities(
-                null_opaque(), UInt64(0),
-                UInt(0), null_ptr[UInt32](),
-                UInt(0), null_ptr[UInt32](),
-                UInt(0), null_ptr[UInt32](),
+                None, UInt64(0),
+                UInt(0), None,
+                UInt(0), None,
+                UInt(0), None,
             )
             _ = self._lib[].surface_get_capabilities(self._handle, adapter, caps_p)
             if caps_p[].format_count > 0:
-                fmt = caps_p[].formats[unsafe_offset=0]
+                fmt = caps_p[].formats.value()[unsafe_offset=0]
             self._lib[].surface_capabilities_free(caps_p)
 
         self._format = fmt
@@ -162,14 +161,14 @@ struct Surface(Movable):
 
         with AllocGuard[WGPUSurfaceConfiguration](1) as config_p:
             config_p[] = WGPUSurfaceConfiguration(
-                null_opaque(),
+                None,
                 device,
                 fmt,
                 UInt64((WGPUTextureUsage.RENDER_ATTACHMENT | extra_usage).value),
                 width,
                 height,
                 UInt(0),
-                null_ptr[UInt32](),
+                None,
                 WGPUCompositeAlphaMode.Auto,
                 present_mode,
             )
@@ -186,8 +185,8 @@ struct Surface(Movable):
         """
         with AllocGuard[WGPUSurfaceTexture](1) as st_p:
             st_p[] = WGPUSurfaceTexture(
-                null_opaque(),
-                null_opaque(),
+                None,
+                None,
                 UInt32(0),
             )
             self._lib[].surface_get_current_texture(self._handle, st_p)
@@ -218,8 +217,8 @@ struct Surface(Movable):
 def create_surface_wayland(
     lib: ArcPointer[WGPULib],
     inst: WGPUInstanceHandle,
-    display: OpaquePointer[MutUntrackedOrigin],
-    wayland_surface: OpaquePointer[MutUntrackedOrigin],
+    display: COpaquePtr,
+    wayland_surface: COpaquePtr,
 ) raises -> Surface:
     """Create a surface from a Wayland display and wl_surface pointer."""
     # `with` scopes, not bare guards: a guard whose last use is `.ptr()` is
@@ -228,7 +227,7 @@ def create_surface_wayland(
     var h: WGPUSurfaceHandle
     with AllocGuard[WGPUSurfaceSourceWaylandSurface](1) as src:
         src[] = WGPUSurfaceSourceWaylandSurface(
-            WGPUChainedStruct(null_opaque(), WGPUSType.SurfaceSourceWaylandSurface),
+            WGPUChainedStruct(None, WGPUSType.SurfaceSourceWaylandSurface),
             display,
             wayland_surface,
         )
@@ -237,14 +236,14 @@ def create_surface_wayland(
                 src.unsafe_bitcast[NoneType](), WGPUStringView.null_view()
             )
             h = lib[].instance_create_surface(inst, desc)
-    if h == null_opaque():
+    if not h:
         raise Error("wgpuInstanceCreateSurface returned null (Wayland)")
     return Surface(lib, h)
 
 def create_surface_xlib(
     lib: ArcPointer[WGPULib],
     inst: WGPUInstanceHandle,
-    display: OpaquePointer[MutUntrackedOrigin],
+    display: COpaquePtr,
     window: UInt64,
 ) raises -> Surface:
     """Create a surface from an X11 Display* and Window id."""
@@ -252,7 +251,7 @@ def create_surface_xlib(
     var h: WGPUSurfaceHandle
     with AllocGuard[WGPUSurfaceSourceXlibWindow](1) as src:
         src[] = WGPUSurfaceSourceXlibWindow(
-            WGPUChainedStruct(null_opaque(), WGPUSType.SurfaceSourceXlibWindow),
+            WGPUChainedStruct(None, WGPUSType.SurfaceSourceXlibWindow),
             display,
             window,
         )
@@ -261,7 +260,7 @@ def create_surface_xlib(
                 src.unsafe_bitcast[NoneType](), WGPUStringView.null_view()
             )
             h = lib[].instance_create_surface(inst, desc)
-    if h == null_opaque():
+    if not h:
         raise Error("wgpuInstanceCreateSurface returned null (X11)")
     return Surface(lib, h)
 
@@ -277,7 +276,7 @@ def create_surface_canvas(
     var h: WGPUSurfaceHandle
     with AllocGuard[WGPUSurfaceSourceCanvasHTMLSelector](1) as src:
         src[] = WGPUSurfaceSourceCanvasHTMLSelector(
-            WGPUChainedStruct(null_opaque(), WGPU_STYPE_SURFACE_SOURCE_CANVAS_HTML_SELECTOR),
+            WGPUChainedStruct(None, WGPU_STYPE_SURFACE_SOURCE_CANVAS_HTML_SELECTOR),
             str_to_sv(selector),
         )
         with AllocGuard[WGPUSurfaceDescriptor](1) as desc:
@@ -286,6 +285,6 @@ def create_surface_canvas(
             )
             h = lib[].instance_create_surface(inst, desc)
     _ = selector
-    if h == null_opaque():
+    if not h:
         raise Error("wgpuInstanceCreateSurface returned null (canvas " + selector + ")")
     return Surface(lib, h)

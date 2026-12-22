@@ -15,17 +15,16 @@ Each callback writes into the `_*Result` struct its caller passes as
 `# C typedef:` comments; scripts/check_signatures.py compares them.
 """
 
-from std.memory import OpaquePointer
+from wgpu._backend.wgpu_native.cptr import COpaquePtr
 from std.sys import size_of
 from wgpu._backend.wgpu_native.alloc_guard import raw_alloc
-from wgpu._backend.wgpu_native.nulls import null_opaque
 from wgpu._backend.wgpu_native.structs import WGPUStringView
 from wgpu._backend.wgpu_native.types import (
     WGPUAdapterHandle, WGPUDeviceHandle, WGPU_STRLEN,
 )
 
 
-def c_fn_ptr[F: TrivialRegisterPassable](f: F) -> OpaquePointer[MutUntrackedOrigin]:
+def c_fn_ptr[F: TrivialRegisterPassable](f: F) -> COpaquePtr:
     """The address of an `abi("C")` function, for a C struct's callback field.
 
     `rebind` refuses the conversion (a function value is a `!kgen.generator`,
@@ -37,11 +36,11 @@ def c_fn_ptr[F: TrivialRegisterPassable](f: F) -> OpaquePointer[MutUntrackedOrig
     host calls a callback through that table. A `WGPUStringView` parameter is
     two i64s (pointer, length), and the JS side passes it that way.
     """
-    comptime assert size_of[F]() == size_of[OpaquePointer[MutUntrackedOrigin]](), (
+    comptime assert size_of[F]() == size_of[COpaquePtr](), (
         "c_fn_ptr takes an abi(\"C\") function value"
     )
     var slot = f
-    return Pointer(to=slot).unsafe_bitcast[OpaquePointer[MutUntrackedOrigin]]()[]
+    return Pointer(to=slot).unsafe_bitcast[COpaquePtr]()[]
 
 
 # ---------------------------------------------------------------------------
@@ -51,7 +50,7 @@ def c_fn_ptr[F: TrivialRegisterPassable](f: F) -> OpaquePointer[MutUntrackedOrig
 # starts at 1, so a callback always overwrites it.
 # ---------------------------------------------------------------------------
 
-trait CallbackResult(TrivialRegisterPassable):
+trait CallbackResult(RegisterPassable, ImplicitlyCopyable):
     @staticmethod
     def pending() -> Self: ...
 
@@ -65,7 +64,7 @@ struct _AdapterResult(CallbackResult):
 
     @staticmethod
     def pending() -> Self:
-        return Self(null_opaque(), 0)
+        return Self(None, 0)
 
     def done(self) -> Bool:
         return self.status != 0
@@ -78,7 +77,7 @@ struct _DeviceResult(CallbackResult):
 
     @staticmethod
     def pending() -> Self:
-        return Self(null_opaque(), 0)
+        return Self(None, 0)
 
     def done(self) -> Bool:
         return self.status != 0
@@ -114,12 +113,12 @@ struct _PopErrorResult(CallbackResult):
     view wgpu-native passes is only valid until the callback returns."""
     var status: UInt32
     var type: UInt32
-    var message_data: OpaquePointer[MutUntrackedOrigin]
+    var message_data: COpaquePtr
     var message_len: UInt
 
     @staticmethod
     def pending() -> Self:
-        return Self(0, 0, null_opaque(), 0)
+        return Self(0, 0, None, 0)
 
     def done(self) -> Bool:
         return self.status != 0
@@ -134,10 +133,10 @@ def _on_request_adapter(
     status: UInt32,
     adapter: WGPUAdapterHandle,
     message: WGPUStringView,
-    userdata1: OpaquePointer[MutUntrackedOrigin],
-    userdata2: OpaquePointer[MutUntrackedOrigin],
+    userdata1: COpaquePtr,
+    userdata2: COpaquePtr,
 ) abi("C"):
-    userdata1.unsafe_bitcast[_AdapterResult]()[] = _AdapterResult(adapter, status)
+    userdata1.value().unsafe_bitcast[_AdapterResult]()[] = _AdapterResult(adapter, status)
 
 
 # C typedef: WGPURequestDeviceCallback
@@ -145,30 +144,30 @@ def _on_request_device(
     status: UInt32,
     device: WGPUDeviceHandle,
     message: WGPUStringView,
-    userdata1: OpaquePointer[MutUntrackedOrigin],
-    userdata2: OpaquePointer[MutUntrackedOrigin],
+    userdata1: COpaquePtr,
+    userdata2: COpaquePtr,
 ) abi("C"):
-    userdata1.unsafe_bitcast[_DeviceResult]()[] = _DeviceResult(device, status)
+    userdata1.value().unsafe_bitcast[_DeviceResult]()[] = _DeviceResult(device, status)
 
 
 # C typedef: WGPUBufferMapCallback
 def _on_buffer_map(
     status: UInt32,
     message: WGPUStringView,
-    userdata1: OpaquePointer[MutUntrackedOrigin],
-    userdata2: OpaquePointer[MutUntrackedOrigin],
+    userdata1: COpaquePtr,
+    userdata2: COpaquePtr,
 ) abi("C"):
-    userdata1.unsafe_bitcast[_MapResult]()[] = _MapResult(status)
+    userdata1.value().unsafe_bitcast[_MapResult]()[] = _MapResult(status)
 
 
 # C typedef: WGPUQueueWorkDoneCallback
 def _on_queue_work_done(
     status: UInt32,
     message: WGPUStringView,
-    userdata1: OpaquePointer[MutUntrackedOrigin],
-    userdata2: OpaquePointer[MutUntrackedOrigin],
+    userdata1: COpaquePtr,
+    userdata2: COpaquePtr,
 ) abi("C"):
-    userdata1.unsafe_bitcast[_WorkDoneResult]()[] = _WorkDoneResult(status)
+    userdata1.value().unsafe_bitcast[_WorkDoneResult]()[] = _WorkDoneResult(status)
 
 
 # C typedef: WGPUPopErrorScopeCallback
@@ -176,41 +175,44 @@ def _on_pop_error_scope(
     status: UInt32,
     type: UInt32,
     message: WGPUStringView,
-    userdata1: OpaquePointer[MutUntrackedOrigin],
-    userdata2: OpaquePointer[MutUntrackedOrigin],
+    userdata1: COpaquePtr,
+    userdata2: COpaquePtr,
 ) abi("C"):
-    var msg = message
-    var src = msg.data.unsafe_bitcast[UInt8]()
-    var n = msg.length if Int(msg.data) != 0 else UInt(0)
+    # A NULL view is an empty message whatever its length says.
+    guard case .some(data) = message.data else:
+        userdata1.value().unsafe_bitcast[_PopErrorResult]()[] = _PopErrorResult(status, type, None, 0)
+        return
+    var src = data.unsafe_bitcast[UInt8]()
+    var n = message.length
     if n == WGPU_STRLEN:
         n = 0
         while src[unsafe_offset=Int(n)] != 0:
             n += 1
-    var copy = null_opaque()
+    var copy: COpaquePtr = None
     if n > 0:
         var dst = raw_alloc[UInt8](Int(n))
         for i in range(Int(n)):
             dst[unsafe_offset=i] = src[unsafe_offset=i]
         copy = dst.unsafe_bitcast[NoneType]()
-    userdata1.unsafe_bitcast[_PopErrorResult]()[] = _PopErrorResult(status, type, copy, n)
+    userdata1.value().unsafe_bitcast[_PopErrorResult]()[] = _PopErrorResult(status, type, copy, n)
 
 
 # Addresses for the `callback` field of each *CallbackInfo struct.
-def request_adapter_callback() -> OpaquePointer[MutUntrackedOrigin]:
+def request_adapter_callback() -> COpaquePtr:
     return c_fn_ptr(_on_request_adapter)
 
 
-def request_device_callback() -> OpaquePointer[MutUntrackedOrigin]:
+def request_device_callback() -> COpaquePtr:
     return c_fn_ptr(_on_request_device)
 
 
-def buffer_map_callback() -> OpaquePointer[MutUntrackedOrigin]:
+def buffer_map_callback() -> COpaquePtr:
     return c_fn_ptr(_on_buffer_map)
 
 
-def queue_work_done_callback() -> OpaquePointer[MutUntrackedOrigin]:
+def queue_work_done_callback() -> COpaquePtr:
     return c_fn_ptr(_on_queue_work_done)
 
 
-def pop_error_scope_callback() -> OpaquePointer[MutUntrackedOrigin]:
+def pop_error_scope_callback() -> COpaquePtr:
     return c_fn_ptr(_on_pop_error_scope)

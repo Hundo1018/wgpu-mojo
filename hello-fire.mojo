@@ -8,6 +8,8 @@ Run:
     pixi run hello
 """
 
+from std.time import perf_counter
+from wgpu._backend.wgpu_native.cptr import COpaquePtr
 from wgpu.instance import Instance
 from wgpu._backend.wgpu_native.types import WGPUBufferUsage
 from wgpu._backend.wgpu_native.structs import WGPUColor
@@ -31,7 +33,7 @@ def main() raises:
     var shader = device.create_shader_module_wgsl(open("wgsl/hello-fire.wgsl", "r").read(), "hello-fire")
     
     # 4. Build render pipeline (convenience overload handles all boilerplate)
-    var layout = device.create_pipeline_layout(List[OpaquePointer[MutUntrackedOrigin]](), "hello_layout")
+    var layout = device.create_pipeline_layout(List[COpaquePtr](), "hello_layout")
     var pipeline = device.create_render_pipeline(
         shader, "vs_main", "fs_main",
         canvas.surface_format(), layout,
@@ -45,10 +47,10 @@ def main() raises:
         label = "Time Uniform Buffer"
     )
     print("Window open — close it to exit.")
-    var start_time = io.time.perf_counter()
+    var start_time = perf_counter()
     # 6. Render loop
     while canvas.is_open():
-        var current_time = Float32((io.time.perf_counter() - start_time) / 1e9)
+        var current_time = Float32(perf_counter() - start_time)
         canvas.poll()
 
         var frame = canvas.next_frame()

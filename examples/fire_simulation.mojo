@@ -25,6 +25,8 @@ Run:
     pixi run example-fire-sim
 """
 
+from std.time import perf_counter
+from wgpu._backend.wgpu_native.cptr import COpaquePtr
 from wgpu import (
     Instance,
     WGPUBufferUsage, WGPUShaderStage, WGPU_WHOLE_SIZE,
@@ -32,7 +34,6 @@ from wgpu import (
     WGPUColor, BGL,
 )
 from wgpu.rendercanvas import RenderCanvas
-from wgpu._backend.wgpu_native.nulls import null_opaque
 from std import io
 
 # ---------------------------------------------------------------------------
@@ -50,11 +51,11 @@ comptime WIN_H       = 768       # display window height (2× grid)
 # Helpers
 # ---------------------------------------------------------------------------
 
-def buf_entry(binding: UInt32, buf_raw: OpaquePointer[MutUntrackedOrigin]) -> WGPUBindGroupEntry:
+def buf_entry(binding: UInt32, buf_raw: COpaquePtr) -> WGPUBindGroupEntry:
     """Build a WGPUBindGroupEntry for a buffer binding (no sampler / tex-view)."""
     return WGPUBindGroupEntry(
-        null_opaque(), binding, buf_raw, UInt64(0), WGPU_WHOLE_SIZE,
-        null_opaque(), null_opaque(),
+        None, binding, buf_raw, UInt64(0), WGPU_WHOLE_SIZE,
+        None, None,
     )
 
 
@@ -217,11 +218,11 @@ def main() raises:
     # ------------------------------------------------------------------
     # 10. Render loop
     # ------------------------------------------------------------------
-    var start_time = io.time.perf_counter()
+    var start_time = perf_counter()
     var frame_idx  = 0
 
     while canvas.is_open():
-        var elapsed = Float32((io.time.perf_counter() - start_time) / 1e9)
+        var elapsed = Float32(perf_counter() - start_time)
         canvas.poll()
 
         var frame = canvas.next_frame()

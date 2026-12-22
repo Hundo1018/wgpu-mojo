@@ -40,5 +40,5 @@ struct Sampler(Movable, Boolable):
         return SamplerHandle(self._handle)
 
     def __bool__(self) -> Bool:
-        return Int(self._handle) != 0
+        return Bool(self._handle)
 

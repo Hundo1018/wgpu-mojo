@@ -3,9 +3,10 @@
 ludens-engine reached into `wgpu._ffi` and `wgpu._backend` for these names. They are now exported from `wgpu`, and
 this test imports them only from there, so removing one from the public surface fails here."""
 
+from std.sys import size_of
 from std.testing import assert_equal, assert_true
 from wgpu import (
-    null_opaque, null_ptr, raw_alloc,
+    CPtr, COpaquePtr, raw_alloc,
     WGPUTextureHandle, WGPUPassTimestampWrites,
     WGPUTextureFormat, WGPUTextureUsage, WGPUTextureAspect,
     WGPUStringView, str_to_sv, WGPUOrigin3D, WGPUColor,
@@ -18,10 +19,17 @@ from wgpu import (
 
 
 def test_null_pointers() raises:
-    var o = null_opaque()
-    assert_equal(Int(o), 0)
-    var p = null_ptr[Int]()
-    assert_equal(Int(p), 0)
+    var o: COpaquePtr = None
+    assert_true(not o)
+    var p: CPtr[Int] = None
+    assert_true(not p)
+    # What C reads must be the null address in exactly one word.
+    assert_equal(size_of[COpaquePtr](), size_of[Int]())
+    assert_equal(Pointer(to=p).unsafe_bitcast[Int]()[], 0)
+    var x = 7
+    p = Pointer(to=x).unsafe_origin_cast[MutUnsafeUntrackedOrigin]()
+    assert_equal(Pointer(to=p).unsafe_bitcast[Int]()[], Int(p.value()))
+    assert_equal(p.value()[], 7)
 
 
 def test_raw_alloc() raises:

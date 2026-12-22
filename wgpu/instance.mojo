@@ -4,7 +4,6 @@ Wgpu.instance — Instance wrapper (owns WGPULib + WGPUInstance).
 
 from std.memory import ArcPointer
 from wgpu.adapter import Adapter
-from wgpu._backend.wgpu_native.nulls import null_opaque, null_ptr, null_any_ptr
 from wgpu._backend.wgpu_native.loader import WGPULib
 from wgpu._backend.wgpu_native.types import (
     WGPUAdapterHandle, WGPUInstanceHandle, WGPUStatus,
@@ -44,7 +43,7 @@ struct AdapterRequest(Movable):
     def take(self) raises -> Adapter:
         """The adapter. Raises if still pending or if the request failed."""
         var r = self._req.result()
-        if r.status != WGPURequestAdapterStatus.Success or r.adapter == null_opaque():
+        if r.status != WGPURequestAdapterStatus.Success or not r.adapter:
             raise Error("wgpuInstanceRequestAdapter failed, status=" + String(r.status))
         return Adapter(self._owner, r.adapter)
 
@@ -64,13 +63,13 @@ struct Instance(Movable):
         var inst: WGPUInstanceHandle
         with AllocGuard[WGPUInstanceDescriptor](1) as desc_p:
             desc_p[] = WGPUInstanceDescriptor(
-                null_opaque(),
+                None,
                 UInt(0),
-                null_ptr[UInt32](),
-                null_opaque(),
+                None,
+                None,
             )
             inst = lib.create_instance(desc_p)
-        if inst == null_opaque():
+        if not inst:
             raise Error("wgpuCreateInstance returned null")
 
         var lib_arc = ArcPointer(lib^)
@@ -96,17 +95,17 @@ struct Instance(Movable):
         """
         var lib = self._owner[].lib()
         var slot = lib[].instance_request_adapter_start(
-            self._owner[].handle(), null_ptr[WGPURequestAdapterOptions]()
+            self._owner[].handle(), None
         )
         return AdapterRequest(
-            self._owner, Pending[_AdapterResult](lib, self._owner[].handle(), null_opaque(), slot)
+            self._owner, Pending[_AdapterResult](lib, self._owner[].handle(), None, slot)
         )
 
     def request_adapter(self, index: Int = 0) raises -> Adapter:
         var count = self._owner[].lib()[].enumerate_adapters(
             self._owner[].handle(),
-            null_opaque(),
-            null_ptr[WGPUAdapterHandle](),
+            None,
+            None,
         )
         if count == 0:
             raise Error(
@@ -125,7 +124,7 @@ struct Instance(Movable):
         with AllocGuard[WGPUAdapterHandle](Int(count)) as adapters:
             _ = self._owner[].lib()[].enumerate_adapters(
                 self._owner[].handle(),
-                null_opaque(),
+                None,
                 adapters,
             )
             chosen = adapters[unsafe_offset=index]
@@ -159,7 +158,7 @@ def instance_limits() raises -> WGPUInstanceLimits:
     var status: UInt32
     var limits: WGPUInstanceLimits
     with AllocGuard[WGPUInstanceLimits](1) as p:
-        p[] = WGPUInstanceLimits(null_opaque(), UInt(0))
+        p[] = WGPUInstanceLimits(None, UInt(0))
         status = lib.get_instance_limits(p)
         limits = p[]
     if status != WGPUStatus.Success:

@@ -103,8 +103,8 @@ struct WebTriangle(Movable):
         return 1
 
 
-def _app(handle: UInt64) -> Pointer[WebTriangle, MutUntrackedOrigin]:
-    return Pointer[WebTriangle, MutUntrackedOrigin](unsafe_from_address=Int(handle))
+def _app(handle: UInt64) -> Pointer[WebTriangle, MutUnsafeUntrackedOrigin]:
+    return Pointer[WebTriangle, MutUnsafeUntrackedOrigin](unsafe_from_address=Int(handle))
 
 
 @export
@@ -113,10 +113,10 @@ def wgpu_app_init(selector: UInt64, selector_len: UInt64, width: UInt32, height:
     Returns 0 on failure."""
     try:
         var bytes = Span(
-            unsafe_ptr=Pointer[UInt8, MutUntrackedOrigin](unsafe_from_address=Int(selector)),
+            unsafe_ptr=Pointer[UInt8, MutUnsafeUntrackedOrigin](unsafe_from_address=Int(selector)),
             length=Int(selector_len),
         )
-        var sel = String(StringSlice(unsafe_from_utf8=bytes))
+        var sel = String(StringSpan(unsafe_from_utf8=bytes))
         var p = raw_alloc[WebTriangle](1)
         p.unsafe_write(WebTriangle(sel, width, height))
         return UInt64(Int(p))

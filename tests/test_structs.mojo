@@ -3,7 +3,7 @@ Unit tests for FFI struct construction and layout.
 No GPU required.
 """
 
-from wgpu._backend.wgpu_native.nulls import null_opaque, null_ptr, null_any_ptr
+from wgpu._backend.wgpu_native.alloc_guard import raw_alloc
 from std.testing import assert_equal, assert_true, assert_false
 from wgpu._backend.wgpu_native.types import (
     WGPU_STRLEN, WGPU_WHOLE_SIZE, WGPU_LIMIT_U32_UNDEFINED,
@@ -26,8 +26,10 @@ from wgpu._backend.wgpu_native.structs import (
 def _struct_size[T: AnyType]() -> Int:
     """Array stride of T via pointer arithmetic, deliberately independent of
     std.sys.size_of (which the library itself now uses)."""
-    var p = null_ptr[T]()
-    return Int(p.unsafe_offset(1)) - Int(p)
+    var p = raw_alloc[T](1)
+    var stride = Int(p.unsafe_offset(1)) - Int(p)
+    p.unsafe_free()
+    return stride
 
 
 def test_instance_struct_layout() raises:
@@ -58,20 +60,20 @@ def test_chained_descriptor_layout() raises:
 def test_stringview_null() raises:
     var sv = WGPUStringView.null_view()
     assert_equal(sv.length, WGPU_STRLEN)
-    assert_true(sv.data == null_any_ptr())
+    assert_true(not sv.data)
 
 
 def test_stringview_from_string() raises:
     var s = String("hello")
     var sv = str_to_sv(s)
     assert_equal(sv.length, UInt(5))
-    assert_true(sv.data != null_any_ptr())
+    assert_true(Bool(sv.data))
 
 
 def test_chained_struct() raises:
-    var cs = WGPUChainedStruct(null_opaque(), UInt32(1))
+    var cs = WGPUChainedStruct(None, UInt32(1))
     assert_equal(cs.stype, UInt32(1))
-    assert_true(cs.next == null_ptr[NoneType]())
+    assert_true(not cs.next)
 
 
 def test_future() raises:
@@ -100,7 +102,7 @@ def test_blend_state() raises:
 def test_limits_default() raises:
     var lim = wgpu_limits_default()
     assert_equal(lim.max_texture_dimension_1d, WGPU_LIMIT_U32_UNDEFINED)
-    assert_equal(lim.max_buffer_size, UInt64.MAX)
+    assert_equal(lim.max_buffer_size, UInt64.max)
 
 
 def test_buffer_usage_value() raises:

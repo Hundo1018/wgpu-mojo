@@ -12,6 +12,7 @@ Run:
     pixi run example-metaballs
 """
 
+from std.time import perf_counter
 from wgpu import (
     Instance,
     WGPUBufferUsage, WGPUShaderStage, WGPU_WHOLE_SIZE,
@@ -19,7 +20,6 @@ from wgpu import (
     WGPUColor, BGL,
 )
 from wgpu.rendercanvas import RenderCanvas
-from wgpu._backend.wgpu_native.nulls import null_opaque
 from std import io
 
 comptime WIN_W = 960
@@ -124,8 +124,8 @@ def main() raises:
         bgl,
         [
             WGPUBindGroupEntry(
-                null_opaque(), UInt32(0), uniforms.handle().raw,
-                UInt64(0), WGPU_WHOLE_SIZE, null_opaque(), null_opaque(),
+                None, UInt32(0), uniforms.handle().raw,
+                UInt64(0), WGPU_WHOLE_SIZE, None, None,
             )
         ],
         "metaballs_bg",
@@ -133,11 +133,11 @@ def main() raises:
     _ = bgl^
 
     print("Rendering — close the window to quit.")
-    var start_time = io.time.perf_counter()
+    var start_time = perf_counter()
     var frame_idx = 0
 
     while canvas.is_open():
-        var elapsed = Float32((io.time.perf_counter() - start_time) / 1e9)
+        var elapsed = Float32(perf_counter() - start_time)
         canvas.poll()
 
         var frame = canvas.next_frame()

@@ -3,7 +3,7 @@ wgpu._backend.wgpu_native.structs — C struct layouts mirroring webgpu.h for FF
 All structs match the C ABI layout exactly (field order, types).
 """
 
-from std.memory import OpaquePointer
+from wgpu._backend.wgpu_native.cptr import CPtr, COpaquePtr
 from wgpu._backend.wgpu_native.types import (
     WGPUBool, WGPUFlags,
     WGPUAdapterHandle, WGPUBindGroupHandle, WGPUBindGroupLayoutHandle,
@@ -20,7 +20,6 @@ from wgpu._backend.wgpu_native.types import (
     WGPUDeviceLostReason, WGPUErrorType, WGPUPopErrorScopeStatus,
     WGPUQueueWorkDoneStatus, WGPURequestAdapterStatus, WGPURequestDeviceStatus,
 )
-from wgpu._backend.wgpu_native.nulls import null_opaque, null_ptr, null_any_ptr
 
 # ---------------------------------------------------------------------------
 # WGPUStringView — equivalent to { const char* data; size_t length; }
@@ -28,14 +27,14 @@ from wgpu._backend.wgpu_native.nulls import null_opaque, null_ptr, null_any_ptr
 # ---------------------------------------------------------------------------
 
 @fieldwise_init
-struct WGPUStringView(TrivialRegisterPassable):
-    var data: Pointer[NoneType, MutUntrackedOrigin]  # void* equivalent; bitcast to read chars
+struct WGPUStringView(RegisterPassable, ImplicitlyCopyable):
+    var data: CPtr[NoneType]  # void* equivalent; bitcast to read chars
     var length: UInt  # size_t
 
     @staticmethod
     def null_view() -> WGPUStringView:
         return WGPUStringView(
-            null_any_ptr(),
+            None,
             WGPU_STRLEN,
         )
 
@@ -53,7 +52,7 @@ struct WGPUBorrowedStringView[
     var length: UInt
 
     def to_ffi(self) -> WGPUStringView:
-        var erased = rebind[Pointer[NoneType, MutUntrackedOrigin]](self.data)
+        var erased = rebind[Pointer[NoneType, MutUnsafeUntrackedOrigin]](self.data)
         return WGPUStringView(erased, self.length)
 
 
@@ -83,7 +82,7 @@ comptime WGPUBufferMapCallback = def(
 
 comptime WGPUCompilationInfoCallback = def(
     WGPUCompilationInfoRequestStatus,
-    Pointer[WGPUCompilationInfo, MutUntrackedOrigin],
+    Pointer[WGPUCompilationInfo, MutUnsafeUntrackedOrigin],
 ) -> None
 
 comptime WGPUCreateComputePipelineAsyncCallback = def(
@@ -139,8 +138,8 @@ comptime WGPUUncapturedErrorCallback = def(
 # ---------------------------------------------------------------------------
 
 @fieldwise_init
-struct WGPUChainedStruct(TrivialRegisterPassable):
-    var next: OpaquePointer[MutUntrackedOrigin]   # actually WGPUChainedStruct*
+struct WGPUChainedStruct(RegisterPassable, ImplicitlyCopyable):
+    var next: COpaquePtr   # actually WGPUChainedStruct*
     var stype: UInt32
 
 
@@ -158,92 +157,92 @@ struct WGPUFuture(TrivialRegisterPassable):
 # ---------------------------------------------------------------------------
 
 @fieldwise_init
-struct WGPUBufferMapCallbackInfo(TrivialRegisterPassable):
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+struct WGPUBufferMapCallbackInfo(RegisterPassable, ImplicitlyCopyable):
+    var next_in_chain: COpaquePtr
     var mode: UInt32
-    var callback: OpaquePointer[MutUntrackedOrigin]   # WGPUBufferMapCallback fn ptr
-    var userdata1: OpaquePointer[MutUntrackedOrigin]
-    var userdata2: OpaquePointer[MutUntrackedOrigin]
+    var callback: COpaquePtr   # WGPUBufferMapCallback fn ptr
+    var userdata1: COpaquePtr
+    var userdata2: COpaquePtr
 
 
 @fieldwise_init
-struct WGPUCompilationInfoCallbackInfo(TrivialRegisterPassable):
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+struct WGPUCompilationInfoCallbackInfo(RegisterPassable, ImplicitlyCopyable):
+    var next_in_chain: COpaquePtr
     var mode: UInt32
-    var callback: OpaquePointer[MutUntrackedOrigin]
-    var userdata1: OpaquePointer[MutUntrackedOrigin]
-    var userdata2: OpaquePointer[MutUntrackedOrigin]
+    var callback: COpaquePtr
+    var userdata1: COpaquePtr
+    var userdata2: COpaquePtr
 
 
 @fieldwise_init
-struct WGPUCreateComputePipelineAsyncCallbackInfo(TrivialRegisterPassable):
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+struct WGPUCreateComputePipelineAsyncCallbackInfo(RegisterPassable, ImplicitlyCopyable):
+    var next_in_chain: COpaquePtr
     var mode: UInt32
-    var callback: OpaquePointer[MutUntrackedOrigin]
-    var userdata1: OpaquePointer[MutUntrackedOrigin]
-    var userdata2: OpaquePointer[MutUntrackedOrigin]
+    var callback: COpaquePtr
+    var userdata1: COpaquePtr
+    var userdata2: COpaquePtr
 
 
 @fieldwise_init
-struct WGPUCreateRenderPipelineAsyncCallbackInfo(TrivialRegisterPassable):
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+struct WGPUCreateRenderPipelineAsyncCallbackInfo(RegisterPassable, ImplicitlyCopyable):
+    var next_in_chain: COpaquePtr
     var mode: UInt32
-    var callback: OpaquePointer[MutUntrackedOrigin]
-    var userdata1: OpaquePointer[MutUntrackedOrigin]
-    var userdata2: OpaquePointer[MutUntrackedOrigin]
+    var callback: COpaquePtr
+    var userdata1: COpaquePtr
+    var userdata2: COpaquePtr
 
 
 @fieldwise_init
-struct WGPUDeviceLostCallbackInfo(TrivialRegisterPassable):
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+struct WGPUDeviceLostCallbackInfo(RegisterPassable, ImplicitlyCopyable):
+    var next_in_chain: COpaquePtr
     var mode: UInt32
-    var callback: OpaquePointer[MutUntrackedOrigin]   # WGPUDeviceLostCallback fn ptr
-    var userdata1: OpaquePointer[MutUntrackedOrigin]
-    var userdata2: OpaquePointer[MutUntrackedOrigin]
+    var callback: COpaquePtr   # WGPUDeviceLostCallback fn ptr
+    var userdata1: COpaquePtr
+    var userdata2: COpaquePtr
 
 
 @fieldwise_init
-struct WGPUPopErrorScopeCallbackInfo(TrivialRegisterPassable):
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+struct WGPUPopErrorScopeCallbackInfo(RegisterPassable, ImplicitlyCopyable):
+    var next_in_chain: COpaquePtr
     var mode: UInt32
-    var callback: OpaquePointer[MutUntrackedOrigin]
-    var userdata1: OpaquePointer[MutUntrackedOrigin]
-    var userdata2: OpaquePointer[MutUntrackedOrigin]
+    var callback: COpaquePtr
+    var userdata1: COpaquePtr
+    var userdata2: COpaquePtr
 
 
 @fieldwise_init
-struct WGPUQueueWorkDoneCallbackInfo(TrivialRegisterPassable):
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+struct WGPUQueueWorkDoneCallbackInfo(RegisterPassable, ImplicitlyCopyable):
+    var next_in_chain: COpaquePtr
     var mode: UInt32
-    var callback: OpaquePointer[MutUntrackedOrigin]   # WGPUQueueWorkDoneCallback fn ptr
-    var userdata1: OpaquePointer[MutUntrackedOrigin]
-    var userdata2: OpaquePointer[MutUntrackedOrigin]
+    var callback: COpaquePtr   # WGPUQueueWorkDoneCallback fn ptr
+    var userdata1: COpaquePtr
+    var userdata2: COpaquePtr
 
 
 @fieldwise_init
-struct WGPURequestAdapterCallbackInfo(TrivialRegisterPassable):
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+struct WGPURequestAdapterCallbackInfo(RegisterPassable, ImplicitlyCopyable):
+    var next_in_chain: COpaquePtr
     var mode: UInt32
-    var callback: OpaquePointer[MutUntrackedOrigin]   # WGPURequestAdapterCallback fn ptr
-    var userdata1: OpaquePointer[MutUntrackedOrigin]
-    var userdata2: OpaquePointer[MutUntrackedOrigin]
+    var callback: COpaquePtr   # WGPURequestAdapterCallback fn ptr
+    var userdata1: COpaquePtr
+    var userdata2: COpaquePtr
 
 
 @fieldwise_init
-struct WGPURequestDeviceCallbackInfo(TrivialRegisterPassable):
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+struct WGPURequestDeviceCallbackInfo(RegisterPassable, ImplicitlyCopyable):
+    var next_in_chain: COpaquePtr
     var mode: UInt32
-    var callback: OpaquePointer[MutUntrackedOrigin]   # WGPURequestDeviceCallback fn ptr
-    var userdata1: OpaquePointer[MutUntrackedOrigin]
-    var userdata2: OpaquePointer[MutUntrackedOrigin]
+    var callback: COpaquePtr   # WGPURequestDeviceCallback fn ptr
+    var userdata1: COpaquePtr
+    var userdata2: COpaquePtr
 
 
 @fieldwise_init
-struct WGPUUncapturedErrorCallbackInfo(TrivialRegisterPassable):
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
-    var callback: OpaquePointer[MutUntrackedOrigin]   # WGPUUncapturedErrorCallback fn ptr
-    var userdata1: OpaquePointer[MutUntrackedOrigin]
-    var userdata2: OpaquePointer[MutUntrackedOrigin]
+struct WGPUUncapturedErrorCallbackInfo(RegisterPassable, ImplicitlyCopyable):
+    var next_in_chain: COpaquePtr
+    var callback: COpaquePtr   # WGPUUncapturedErrorCallback fn ptr
+    var userdata1: COpaquePtr
+    var userdata2: COpaquePtr
 
 
 # ---------------------------------------------------------------------------
@@ -251,8 +250,8 @@ struct WGPUUncapturedErrorCallbackInfo(TrivialRegisterPassable):
 # ---------------------------------------------------------------------------
 
 @fieldwise_init
-struct WGPUAdapterInfo(TrivialRegisterPassable):
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+struct WGPUAdapterInfo(RegisterPassable, ImplicitlyCopyable):
+    var next_in_chain: COpaquePtr
     var vendor: WGPUStringView
     var architecture: WGPUStringView
     var device: WGPUStringView
@@ -307,8 +306,8 @@ struct WGPUFutureWaitInfo:
 
 
 @fieldwise_init
-struct WGPULimits(TrivialRegisterPassable):
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+struct WGPULimits(RegisterPassable, ImplicitlyCopyable):
+    var next_in_chain: COpaquePtr
     var max_texture_dimension_1d: UInt32
     var max_texture_dimension_2d: UInt32
     var max_texture_dimension_3d: UInt32
@@ -344,38 +343,38 @@ struct WGPULimits(TrivialRegisterPassable):
 
 
 @fieldwise_init
-struct WGPUBufferBindingLayout(TrivialRegisterPassable):
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+struct WGPUBufferBindingLayout(RegisterPassable, ImplicitlyCopyable):
+    var next_in_chain: COpaquePtr
     var type: UInt32
     var has_dynamic_offset: UInt32   # WGPUBool
     var min_binding_size: UInt64
 
 
 @fieldwise_init
-struct WGPUSamplerBindingLayout(TrivialRegisterPassable):
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+struct WGPUSamplerBindingLayout(RegisterPassable, ImplicitlyCopyable):
+    var next_in_chain: COpaquePtr
     var type: UInt32
 
 
 @fieldwise_init
-struct WGPUTextureBindingLayout(TrivialRegisterPassable):
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+struct WGPUTextureBindingLayout(RegisterPassable, ImplicitlyCopyable):
+    var next_in_chain: COpaquePtr
     var sample_type: UInt32
     var view_dimension: UInt32
     var multisampled: UInt32   # WGPUBool
 
 
 @fieldwise_init
-struct WGPUStorageTextureBindingLayout(TrivialRegisterPassable):
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+struct WGPUStorageTextureBindingLayout(RegisterPassable, ImplicitlyCopyable):
+    var next_in_chain: COpaquePtr
     var access: UInt32
     var format: UInt32
     var view_dimension: UInt32
 
 
 @fieldwise_init
-struct WGPUBindGroupLayoutEntry(TrivialRegisterPassable):
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+struct WGPUBindGroupLayoutEntry(RegisterPassable, ImplicitlyCopyable):
+    var next_in_chain: COpaquePtr
     var binding: UInt32
     var visibility: UInt64   # WGPUShaderStage flags
     var binding_array_size: UInt32
@@ -386,16 +385,16 @@ struct WGPUBindGroupLayoutEntry(TrivialRegisterPassable):
 
 
 @fieldwise_init
-struct WGPUBindGroupLayoutDescriptor(TrivialRegisterPassable):
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+struct WGPUBindGroupLayoutDescriptor(RegisterPassable, ImplicitlyCopyable):
+    var next_in_chain: COpaquePtr
     var label: WGPUStringView
     var entry_count: UInt
-    var entries: Pointer[WGPUBindGroupLayoutEntry, MutUntrackedOrigin]
+    var entries: CPtr[WGPUBindGroupLayoutEntry]
 
 
 @fieldwise_init
-struct WGPUBindGroupEntry(TrivialRegisterPassable):
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+struct WGPUBindGroupEntry(RegisterPassable, ImplicitlyCopyable):
+    var next_in_chain: COpaquePtr
     var binding: UInt32
     var buffer: WGPUBufferHandle
     var offset: UInt64
@@ -405,17 +404,17 @@ struct WGPUBindGroupEntry(TrivialRegisterPassable):
 
 
 @fieldwise_init
-struct WGPUBindGroupDescriptor(TrivialRegisterPassable):
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+struct WGPUBindGroupDescriptor(RegisterPassable, ImplicitlyCopyable):
+    var next_in_chain: COpaquePtr
     var label: WGPUStringView
     var layout: WGPUBindGroupLayoutHandle
     var entry_count: UInt
-    var entries: Pointer[WGPUBindGroupEntry, MutUntrackedOrigin]
+    var entries: CPtr[WGPUBindGroupEntry]
 
 
 @fieldwise_init
-struct WGPUBufferDescriptor(TrivialRegisterPassable):
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+struct WGPUBufferDescriptor(RegisterPassable, ImplicitlyCopyable):
+    var next_in_chain: COpaquePtr
     var label: WGPUStringView
     var usage: UInt64   # WGPUBufferUsage flags
     var size: UInt64
@@ -423,20 +422,20 @@ struct WGPUBufferDescriptor(TrivialRegisterPassable):
 
 
 @fieldwise_init
-struct WGPUCommandBufferDescriptor(TrivialRegisterPassable):
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+struct WGPUCommandBufferDescriptor(RegisterPassable, ImplicitlyCopyable):
+    var next_in_chain: COpaquePtr
     var label: WGPUStringView
 
 
 @fieldwise_init
-struct WGPUCommandEncoderDescriptor(TrivialRegisterPassable):
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+struct WGPUCommandEncoderDescriptor(RegisterPassable, ImplicitlyCopyable):
+    var next_in_chain: COpaquePtr
     var label: WGPUStringView
 
 
 @fieldwise_init
 struct WGPUCompilationMessage:
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+    var next_in_chain: COpaquePtr
     var message: WGPUStringView
     var type: UInt32
     var line_num: UInt64
@@ -447,55 +446,55 @@ struct WGPUCompilationMessage:
 
 @fieldwise_init
 struct WGPUCompilationInfo:
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+    var next_in_chain: COpaquePtr
     var message_count: UInt
-    var messages: Pointer[WGPUCompilationMessage, MutUntrackedOrigin]
+    var messages: CPtr[WGPUCompilationMessage]
 
 
 @fieldwise_init
-struct WGPUConstantEntry(TrivialRegisterPassable):
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+struct WGPUConstantEntry(RegisterPassable, ImplicitlyCopyable):
+    var next_in_chain: COpaquePtr
     var key: WGPUStringView
     var value: Float64
 
 
 @fieldwise_init
-struct WGPUComputePassDescriptor(TrivialRegisterPassable):
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+struct WGPUComputePassDescriptor(RegisterPassable, ImplicitlyCopyable):
+    var next_in_chain: COpaquePtr
     var label: WGPUStringView
-    var timestamp_writes: Pointer[NoneType, MutUntrackedOrigin]  # optional
+    var timestamp_writes: CPtr[NoneType]  # optional
 
 
 @fieldwise_init
-struct WGPUComputeState(TrivialRegisterPassable):
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+struct WGPUComputeState(RegisterPassable, ImplicitlyCopyable):
+    var next_in_chain: COpaquePtr
     var module: WGPUShaderModuleHandle
     var entry_point: WGPUStringView
     var constant_count: UInt
-    var constants: Pointer[WGPUConstantEntry, MutUntrackedOrigin]
+    var constants: CPtr[WGPUConstantEntry]
 
 
 @fieldwise_init
-struct WGPUComputePipelineDescriptor(TrivialRegisterPassable):
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+struct WGPUComputePipelineDescriptor(RegisterPassable, ImplicitlyCopyable):
+    var next_in_chain: COpaquePtr
     var label: WGPUStringView
     var layout: WGPUPipelineLayoutHandle   # nullable
     var compute: WGPUComputeState
 
 
 @fieldwise_init
-struct WGPUQueueDescriptor(TrivialRegisterPassable):
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+struct WGPUQueueDescriptor(RegisterPassable, ImplicitlyCopyable):
+    var next_in_chain: COpaquePtr
     var label: WGPUStringView
 
 
 @fieldwise_init
 struct WGPUDeviceDescriptor:
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+    var next_in_chain: COpaquePtr
     var label: WGPUStringView
     var required_feature_count: UInt
-    var required_features: Optional[Pointer[UInt32, MutUntrackedOrigin]]
-    var required_limits: Optional[Pointer[WGPULimits, MutUntrackedOrigin]]  # nullable
+    var required_features: CPtr[UInt32]
+    var required_limits: CPtr[WGPULimits]  # nullable
     var default_queue: WGPUQueueDescriptor
     var device_lost_callback_info: WGPUDeviceLostCallbackInfo
     var uncaptured_error_callback_info: WGPUUncapturedErrorCallbackInfo
@@ -503,23 +502,23 @@ struct WGPUDeviceDescriptor:
 
 @fieldwise_init
 struct WGPUInstanceDescriptor:
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+    var next_in_chain: COpaquePtr
     var required_feature_count: UInt
-    var required_features: Optional[Pointer[UInt32, MutUntrackedOrigin]]
-    var required_limits: Optional[Pointer[NoneType, MutUntrackedOrigin]]  # nullable WGPUInstanceLimits*
+    var required_features: CPtr[UInt32]
+    var required_limits: CPtr[NoneType]  # nullable WGPUInstanceLimits*
 
 
 @fieldwise_init
-struct WGPUMultisampleState(TrivialRegisterPassable):
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+struct WGPUMultisampleState(RegisterPassable, ImplicitlyCopyable):
+    var next_in_chain: COpaquePtr
     var count: UInt32
     var mask: UInt32
     var alpha_to_coverage_enabled: UInt32   # WGPUBool
 
 
 @fieldwise_init
-struct WGPUPassTimestampWrites(TrivialRegisterPassable):
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+struct WGPUPassTimestampWrites(RegisterPassable, ImplicitlyCopyable):
+    var next_in_chain: COpaquePtr
     var query_set: WGPUQuerySetHandle
     var beginning_of_pass_write_index: UInt32
     var end_of_pass_write_index: UInt32
@@ -527,16 +526,16 @@ struct WGPUPassTimestampWrites(TrivialRegisterPassable):
 
 @fieldwise_init
 struct WGPUPipelineLayoutDescriptor:
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+    var next_in_chain: COpaquePtr
     var label: WGPUStringView
     var bind_group_layout_count: UInt
-    var bind_group_layouts: Pointer[WGPUBindGroupLayoutHandle, MutUntrackedOrigin]
+    var bind_group_layouts: CPtr[WGPUBindGroupLayoutHandle]
     var immediate_size: UInt32
 
 
 @fieldwise_init
-struct WGPUPrimitiveState(TrivialRegisterPassable):
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+struct WGPUPrimitiveState(RegisterPassable, ImplicitlyCopyable):
+    var next_in_chain: COpaquePtr
     var topology: UInt32
     var strip_index_format: UInt32
     var front_face: UInt32
@@ -546,7 +545,7 @@ struct WGPUPrimitiveState(TrivialRegisterPassable):
 
 @fieldwise_init
 struct WGPUQuerySetDescriptor:
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+    var next_in_chain: COpaquePtr
     var label: WGPUStringView
     var type: UInt32
     var count: UInt32
@@ -554,7 +553,7 @@ struct WGPUQuerySetDescriptor:
 
 @fieldwise_init
 struct WGPURequestAdapterOptions:
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+    var next_in_chain: COpaquePtr
     var feature_level: UInt32
     var power_preference: UInt32
     var force_fallback_adapter: UInt32   # WGPUBool
@@ -564,7 +563,7 @@ struct WGPURequestAdapterOptions:
 
 @fieldwise_init
 struct WGPURenderPassColorAttachment:
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+    var next_in_chain: COpaquePtr
     var view: WGPUTextureViewHandle   # nullable
     var depth_slice: UInt32
     var resolve_target: WGPUTextureViewHandle   # nullable
@@ -575,7 +574,7 @@ struct WGPURenderPassColorAttachment:
 
 @fieldwise_init
 struct WGPURenderPassDepthStencilAttachment:
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+    var next_in_chain: COpaquePtr
     var view: WGPUTextureViewHandle
     var depth_load_op: UInt32
     var depth_store_op: UInt32
@@ -589,27 +588,27 @@ struct WGPURenderPassDepthStencilAttachment:
 
 @fieldwise_init
 struct WGPURenderPassDescriptor:
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+    var next_in_chain: COpaquePtr
     var label: WGPUStringView
     var color_attachment_count: UInt
-    var color_attachments: Pointer[WGPURenderPassColorAttachment, MutUntrackedOrigin]
-    var depth_stencil_attachment: Optional[Pointer[WGPURenderPassDepthStencilAttachment, MutUntrackedOrigin]]  # nullable
+    var color_attachments: CPtr[WGPURenderPassColorAttachment]
+    var depth_stencil_attachment: CPtr[WGPURenderPassDepthStencilAttachment]  # nullable
     var occlusion_query_set: WGPUQuerySetHandle   # nullable
-    var timestamp_writes: Optional[Pointer[WGPUPassTimestampWrites, MutUntrackedOrigin]]  # nullable
+    var timestamp_writes: CPtr[WGPUPassTimestampWrites]  # nullable
 
 
 @fieldwise_init
 struct WGPURenderBundleDescriptor:
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+    var next_in_chain: COpaquePtr
     var label: WGPUStringView
 
 
 @fieldwise_init
 struct WGPURenderBundleEncoderDescriptor:
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+    var next_in_chain: COpaquePtr
     var label: WGPUStringView
     var color_format_count: UInt
-    var color_formats: Pointer[UInt32, MutUntrackedOrigin]
+    var color_formats: CPtr[UInt32]
     var depth_stencil_format: UInt32
     var sample_count: UInt32
     var depth_read_only: UInt32   # WGPUBool
@@ -618,7 +617,7 @@ struct WGPURenderBundleEncoderDescriptor:
 
 @fieldwise_init
 struct WGPUSamplerDescriptor:
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+    var next_in_chain: COpaquePtr
     var label: WGPUStringView
     var address_mode_u: UInt32
     var address_mode_v: UInt32
@@ -634,7 +633,7 @@ struct WGPUSamplerDescriptor:
 
 @fieldwise_init
 struct WGPUShaderModuleDescriptor:
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+    var next_in_chain: COpaquePtr
     var label: WGPUStringView
 
 
@@ -648,7 +647,7 @@ struct WGPUShaderSourceWGSL:
 struct WGPUShaderSourceSPIRV:
     var chain: WGPUChainedStruct
     var code_size: UInt32
-    var code: Pointer[UInt32, MutUntrackedOrigin]
+    var code: CPtr[UInt32]
 
 
 @fieldwise_init
@@ -661,7 +660,7 @@ struct WGPUStencilFaceState(TrivialRegisterPassable):
 
 @fieldwise_init
 struct WGPUDepthStencilState:
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+    var next_in_chain: COpaquePtr
     var format: UInt32
     var depth_write_enabled: UInt32   # WGPUOptionalBool
     var depth_compare: UInt32
@@ -676,39 +675,39 @@ struct WGPUDepthStencilState:
 
 @fieldwise_init
 struct WGPUSurfaceDescriptor:
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+    var next_in_chain: COpaquePtr
     var label: WGPUStringView
 
 
 @fieldwise_init
 struct WGPUSurfaceCapabilities:
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+    var next_in_chain: COpaquePtr
     var usages: UInt64   # WGPUTextureUsage
     var format_count: UInt
-    var formats: Pointer[UInt32, MutUntrackedOrigin]
+    var formats: CPtr[UInt32]
     var present_mode_count: UInt
-    var present_modes: Pointer[UInt32, MutUntrackedOrigin]
+    var present_modes: CPtr[UInt32]
     var alpha_mode_count: UInt
-    var alpha_modes: Pointer[UInt32, MutUntrackedOrigin]
+    var alpha_modes: CPtr[UInt32]
 
 
 @fieldwise_init
 struct WGPUSurfaceConfiguration:
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+    var next_in_chain: COpaquePtr
     var device: WGPUDeviceHandle
     var format: UInt32
     var usage: UInt64   # WGPUTextureUsage
     var width: UInt32
     var height: UInt32
     var view_format_count: UInt
-    var view_formats: Pointer[UInt32, MutUntrackedOrigin]
+    var view_formats: CPtr[UInt32]
     var alpha_mode: UInt32
     var present_mode: UInt32
 
 
 @fieldwise_init
 struct WGPUSurfaceTexture:
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+    var next_in_chain: COpaquePtr
     var texture: WGPUTextureHandle
     var status: UInt32
 
@@ -736,7 +735,7 @@ struct WGPUTexelCopyTextureInfo:
 
 @fieldwise_init
 struct WGPUTextureDescriptor:
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+    var next_in_chain: COpaquePtr
     var label: WGPUStringView
     var usage: UInt64   # WGPUTextureUsage
     var dimension: UInt32
@@ -745,12 +744,12 @@ struct WGPUTextureDescriptor:
     var mip_level_count: UInt32
     var sample_count: UInt32
     var view_format_count: UInt
-    var view_formats: Pointer[UInt32, MutUntrackedOrigin]
+    var view_formats: CPtr[UInt32]
 
 
 @fieldwise_init
 struct WGPUTextureViewDescriptor:
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+    var next_in_chain: COpaquePtr
     var label: WGPUStringView
     var format: UInt32
     var dimension: UInt32
@@ -764,7 +763,7 @@ struct WGPUTextureViewDescriptor:
 
 @fieldwise_init
 struct WGPUVertexAttribute:
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+    var next_in_chain: COpaquePtr
     var format: UInt32
     var offset: UInt64
     var shader_location: UInt32
@@ -772,59 +771,59 @@ struct WGPUVertexAttribute:
 
 @fieldwise_init
 struct WGPUVertexBufferLayout:
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+    var next_in_chain: COpaquePtr
     var step_mode: UInt32
     var array_stride: UInt64
     var attribute_count: UInt
-    var attributes: Pointer[WGPUVertexAttribute, MutUntrackedOrigin]
+    var attributes: CPtr[WGPUVertexAttribute]
 
 
 @fieldwise_init
 struct WGPUColorTargetState:
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+    var next_in_chain: COpaquePtr
     var format: UInt32
-    var blend: Optional[Pointer[WGPUBlendState, MutUntrackedOrigin]]   # nullable
+    var blend: CPtr[WGPUBlendState]   # nullable
     var write_mask: UInt64   # WGPUColorWriteMask
 
 
 @fieldwise_init
-struct WGPUVertexState(TrivialRegisterPassable):
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+struct WGPUVertexState(RegisterPassable, ImplicitlyCopyable):
+    var next_in_chain: COpaquePtr
     var module: WGPUShaderModuleHandle
     var entry_point: WGPUStringView
     var constant_count: UInt
-    var constants: Pointer[WGPUConstantEntry, MutUntrackedOrigin]
+    var constants: CPtr[WGPUConstantEntry]
     var buffer_count: UInt
-    var buffers: Pointer[WGPUVertexBufferLayout, MutUntrackedOrigin]
+    var buffers: CPtr[WGPUVertexBufferLayout]
 
 
 @fieldwise_init
-struct WGPUFragmentState(TrivialRegisterPassable):
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+struct WGPUFragmentState(RegisterPassable, ImplicitlyCopyable):
+    var next_in_chain: COpaquePtr
     var module: WGPUShaderModuleHandle
     var entry_point: WGPUStringView
     var constant_count: UInt
-    var constants: Pointer[WGPUConstantEntry, MutUntrackedOrigin]
+    var constants: CPtr[WGPUConstantEntry]
     var target_count: UInt
-    var targets: Pointer[WGPUColorTargetState, MutUntrackedOrigin]
+    var targets: CPtr[WGPUColorTargetState]
 
 
 @fieldwise_init
 struct WGPURenderPipelineDescriptor(Movable):
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+    var next_in_chain: COpaquePtr
     var label: WGPUStringView
     var layout: WGPUPipelineLayoutHandle   # nullable
     var vertex: WGPUVertexState
     var primitive: WGPUPrimitiveState
-    var depth_stencil: Optional[Pointer[WGPUDepthStencilState, MutUntrackedOrigin]]  # nullable
+    var depth_stencil: CPtr[WGPUDepthStencilState]  # nullable
     var multisample: WGPUMultisampleState
-    var fragment: Optional[Pointer[WGPUFragmentState, MutUntrackedOrigin]]   # nullable
+    var fragment: CPtr[WGPUFragmentState]   # nullable
 
 
 @fieldwise_init
 struct WGPUSupportedFeatures:
     var feature_count: UInt
-    var features: Pointer[UInt32, MutUntrackedOrigin]
+    var features: CPtr[UInt32]
 
 
 @fieldwise_init
@@ -833,25 +832,25 @@ struct WGPUSupportedInstanceFeatures:
     # This struct has no nextInChain — an earlier definition carried one, which
     # shifted every field by 8 bytes.
     var feature_count: UInt
-    var features: Pointer[UInt32, MutUntrackedOrigin]
+    var features: CPtr[UInt32]
 
 
 @fieldwise_init
-struct WGPUInstanceLimits(TrivialRegisterPassable):
+struct WGPUInstanceLimits(RegisterPassable, ImplicitlyCopyable):
     # webgpu.h: { WGPUChainedStruct* nextInChain; size_t timedWaitAnyMaxCount; }
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]
+    var next_in_chain: COpaquePtr
     var timed_wait_any_max_count: UInt
 
 
 @fieldwise_init
-struct WGPURenderPassMaxDrawCount(TrivialRegisterPassable):
+struct WGPURenderPassMaxDrawCount(RegisterPassable, ImplicitlyCopyable):
     # Chains onto WGPURenderPassDescriptor via SType.RenderPassMaxDrawCount.
     var chain: WGPUChainedStruct
     var max_draw_count: UInt64
 
 
 @fieldwise_init
-struct WGPUSurfaceColorManagement(TrivialRegisterPassable):
+struct WGPUSurfaceColorManagement(RegisterPassable, ImplicitlyCopyable):
     # Chains onto WGPUSurfaceConfiguration.
     var chain: WGPUChainedStruct
     var color_space: UInt32        # WGPUPredefinedColorSpace
@@ -868,7 +867,7 @@ struct WGPUTextureComponentSwizzle(TrivialRegisterPassable):
 
 
 @fieldwise_init
-struct WGPUTextureComponentSwizzleDescriptor(TrivialRegisterPassable):
+struct WGPUTextureComponentSwizzleDescriptor(RegisterPassable, ImplicitlyCopyable):
     # Chains onto WGPUTextureViewDescriptor.
     var chain: WGPUChainedStruct
     var swizzle: WGPUTextureComponentSwizzle
@@ -888,7 +887,7 @@ struct WGPUShaderSourceGLSL:
     var stage: UInt64              # WGPUShaderStage bitflag
     var code: WGPUStringView
     var define_count: UInt32
-    var defines: Pointer[WGPUShaderDefine, MutUntrackedOrigin]
+    var defines: CPtr[WGPUShaderDefine]
 
 
 @fieldwise_init
@@ -897,11 +896,11 @@ struct WGPUShaderModuleDescriptorSpirV:
     # sourceSize counts 32-bit words, not bytes.
     var label: WGPUStringView
     var source_size: UInt32
-    var source: Pointer[UInt32, MutUntrackedOrigin]
+    var source: CPtr[UInt32]
 
 
 @fieldwise_init
-struct WGPUCompatibilityModeLimits(TrivialRegisterPassable):
+struct WGPUCompatibilityModeLimits(RegisterPassable, ImplicitlyCopyable):
     # Chains onto WGPULimits via SType.CompatibilityModeLimits.
     var chain: WGPUChainedStruct
     var max_storage_buffers_in_vertex_stage: UInt32
@@ -913,7 +912,7 @@ struct WGPUCompatibilityModeLimits(TrivialRegisterPassable):
 @fieldwise_init
 struct WGPUSupportedWGSLLanguageFeatures:
     var feature_count: UInt
-    var features: Pointer[UInt32, MutUntrackedOrigin]
+    var features: CPtr[UInt32]
 
 
 # ---------------------------------------------------------------------------
@@ -921,23 +920,23 @@ struct WGPUSupportedWGSLLanguageFeatures:
 # ---------------------------------------------------------------------------
 
 @fieldwise_init
-struct WGPUSurfaceSourceWaylandSurface(TrivialRegisterPassable):
+struct WGPUSurfaceSourceWaylandSurface(RegisterPassable, ImplicitlyCopyable):
     var chain: WGPUChainedStruct
-    var display: OpaquePointer[MutUntrackedOrigin]
-    var surface: OpaquePointer[MutUntrackedOrigin]
+    var display: COpaquePtr
+    var surface: COpaquePtr
 
 
 @fieldwise_init
-struct WGPUSurfaceSourceXlibWindow(TrivialRegisterPassable):
+struct WGPUSurfaceSourceXlibWindow(RegisterPassable, ImplicitlyCopyable):
     var chain: WGPUChainedStruct
-    var display: OpaquePointer[MutUntrackedOrigin]
+    var display: COpaquePtr
     var window: UInt64
 
 
 @fieldwise_init
-struct WGPUSurfaceSourceXCBWindow(TrivialRegisterPassable):
+struct WGPUSurfaceSourceXCBWindow(RegisterPassable, ImplicitlyCopyable):
     var chain: WGPUChainedStruct
-    var connection: OpaquePointer[MutUntrackedOrigin]
+    var connection: COpaquePtr
     var window: UInt32
 
 
@@ -952,7 +951,7 @@ def wgpu_limits_default() -> WGPULimits:
     var u32_max: UInt32 = WGPU_LIMIT_U32_UNDEFINED
     var u64_max: UInt64 = WGPU_LIMIT_U64_UNDEFINED
     return WGPULimits(
-        null_opaque(),    # next_in_chain
+        None,    # next_in_chain
         u32_max,        # max_texture_dimension_1d
         u32_max,        # max_texture_dimension_2d
         u32_max,        # max_texture_dimension_3d

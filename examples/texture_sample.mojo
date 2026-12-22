@@ -11,7 +11,6 @@ Run:
     pixi run example-texture-sample
 """
 
-from wgpu._backend.wgpu_native.nulls import null_opaque, null_ptr, null_any_ptr
 from wgpu.instance import Instance
 from wgpu.rendercanvas import RenderCanvas
 from wgpu._backend.wgpu_native.types import (
@@ -119,18 +118,18 @@ def main() raises:
 
     var bgl_entries: List[WGPUBindGroupLayoutEntry] = [
         WGPUBindGroupLayoutEntry(
-            null_opaque(), UInt32(0), WGPUShaderStage.FRAGMENT.value, UInt32(0),
-            WGPUBufferBindingLayout(null_opaque(), UInt32(0), UInt32(0), UInt64(0)),
-            WGPUSamplerBindingLayout(null_opaque(), UInt32(0)),
-            WGPUTextureBindingLayout(null_opaque(), WGPUTextureSampleType.Float, WGPUTextureViewDimension.D2, UInt32(0)),
-            WGPUStorageTextureBindingLayout(null_opaque(), UInt32(0), UInt32(0), UInt32(0)),
+            None, UInt32(0), WGPUShaderStage.FRAGMENT.value, UInt32(0),
+            WGPUBufferBindingLayout(None, UInt32(0), UInt32(0), UInt64(0)),
+            WGPUSamplerBindingLayout(None, UInt32(0)),
+            WGPUTextureBindingLayout(None, WGPUTextureSampleType.Float, WGPUTextureViewDimension.D2, UInt32(0)),
+            WGPUStorageTextureBindingLayout(None, UInt32(0), UInt32(0), UInt32(0)),
         ),
         WGPUBindGroupLayoutEntry(
-            null_opaque(), UInt32(1), WGPUShaderStage.FRAGMENT.value, UInt32(0),
-            WGPUBufferBindingLayout(null_opaque(), UInt32(0), UInt32(0), UInt64(0)),
-            WGPUSamplerBindingLayout(null_opaque(), WGPUSamplerBindingType.Filtering),
-            WGPUTextureBindingLayout(null_opaque(), UInt32(0), UInt32(0), UInt32(0)),
-            WGPUStorageTextureBindingLayout(null_opaque(), UInt32(0), UInt32(0), UInt32(0)),
+            None, UInt32(1), WGPUShaderStage.FRAGMENT.value, UInt32(0),
+            WGPUBufferBindingLayout(None, UInt32(0), UInt32(0), UInt64(0)),
+            WGPUSamplerBindingLayout(None, WGPUSamplerBindingType.Filtering),
+            WGPUTextureBindingLayout(None, UInt32(0), UInt32(0), UInt32(0)),
+            WGPUStorageTextureBindingLayout(None, UInt32(0), UInt32(0), UInt32(0)),
         ),
     ]
     var bind_group_layout = device.create_bind_group_layout(bgl_entries)
@@ -146,10 +145,10 @@ def main() raises:
 
     var bg_entries: List[WGPUBindGroupEntry] = [
         WGPUBindGroupEntry(
-            null_opaque(), UInt32(0), null_opaque(), UInt64(0), UInt64(0), null_opaque(), tex_view.handle().raw
+            None, UInt32(0), None, UInt64(0), UInt64(0), None, tex_view.handle().raw
         ),
         WGPUBindGroupEntry(
-            null_opaque(), UInt32(1), null_opaque(), UInt64(0), UInt64(0), sampler.handle().raw, null_opaque()
+            None, UInt32(1), None, UInt64(0), UInt64(0), sampler.handle().raw, None
         ),
     ]
     var bind_group = device.create_bind_group(bind_group_layout, bg_entries)

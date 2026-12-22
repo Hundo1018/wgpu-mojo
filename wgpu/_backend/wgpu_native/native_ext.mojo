@@ -1,6 +1,6 @@
 """wgpu._backend.wgpu_native.native_ext — wgpu-native extension types and structs."""
 
-from std.memory import OpaquePointer
+from wgpu._backend.wgpu_native.cptr import CPtr, COpaquePtr
 from wgpu._backend.wgpu_native.types import WGPUFlags
 
 # ---------------------------------------------------------------------------
@@ -171,17 +171,17 @@ struct WGPUInstanceFlag(TrivialRegisterPassable):
 from wgpu._backend.wgpu_native.structs import WGPUChainedStruct, WGPUStringView
 
 @fieldwise_init
-struct NativeDisplayHandleData(TrivialRegisterPassable):
+struct NativeDisplayHandleData(RegisterPassable, ImplicitlyCopyable):
     """The union in WGPUNativeDisplayHandle, sized for its largest member.
 
     Xlib/Xcb use (pointer, screen); Wayland uses only the pointer.
     """
-    var connection: OpaquePointer[MutUntrackedOrigin]  # Display* / xcb_connection_t* / wl_display*
+    var connection: COpaquePtr  # Display* / xcb_connection_t* / wl_display*
     var screen:     Int32                              # unused for Wayland
 
 
 @fieldwise_init
-struct WGPUNativeDisplayHandle(TrivialRegisterPassable):
+struct WGPUNativeDisplayHandle(RegisterPassable, ImplicitlyCopyable):
     var type_: UInt32  # WGPUNativeDisplayHandleType; 0 = None
     var data:  NativeDisplayHandleData
 
@@ -197,8 +197,8 @@ struct WGPUInstanceExtras:
     var dxc_path:               WGPUStringView
     var dxc_max_shader_model:   UInt32
     var dx12_presentation_system: UInt32
-    var budget_for_device_creation: OpaquePointer[MutUntrackedOrigin]  # nullable
-    var budget_for_device_loss: OpaquePointer[MutUntrackedOrigin]      # nullable
+    var budget_for_device_creation: COpaquePtr  # nullable
+    var budget_for_device_loss: COpaquePtr      # nullable
     var display_handle: WGPUNativeDisplayHandle
 
 
@@ -219,7 +219,7 @@ struct WGPUNativeLimits:
 
 @fieldwise_init
 struct WGPUInstanceEnumerateAdapterOptions:
-    var next_in_chain: OpaquePointer[MutUntrackedOrigin]  # WGPUChainedStruct* nullable
+    var next_in_chain: COpaquePtr  # WGPUChainedStruct* nullable
     var backends:      UInt64    # WGPUInstanceBackend
 
 
@@ -265,11 +265,11 @@ struct WGPUGlobalReport:
 @fieldwise_init
 struct WGPUBindGroupEntryExtras:
     var chain:            WGPUChainedStruct
-    var buffers:          Pointer[OpaquePointer[MutUntrackedOrigin], MutUntrackedOrigin]  # WGPUBuffer*
+    var buffers:          Pointer[COpaquePtr, MutUnsafeUntrackedOrigin]  # WGPUBuffer*
     var buffer_count:     UInt
-    var samplers:         Pointer[OpaquePointer[MutUntrackedOrigin], MutUntrackedOrigin]  # WGPUSampler*
+    var samplers:         Pointer[COpaquePtr, MutUnsafeUntrackedOrigin]  # WGPUSampler*
     var sampler_count:    UInt
-    var texture_views:    Pointer[OpaquePointer[MutUntrackedOrigin], MutUntrackedOrigin]  # WGPUTextureView*
+    var texture_views:    Pointer[COpaquePtr, MutUnsafeUntrackedOrigin]  # WGPUTextureView*
     var texture_view_count: UInt
 
 
@@ -282,7 +282,7 @@ struct WGPUBindGroupLayoutEntryExtras:
 @fieldwise_init
 struct WGPUQuerySetDescriptorExtras:
     var chain:                      WGPUChainedStruct
-    var pipeline_statistics:        Pointer[UInt32, MutUntrackedOrigin]
+    var pipeline_statistics:        CPtr[UInt32]
     var pipeline_statistic_count:   UInt
 
 

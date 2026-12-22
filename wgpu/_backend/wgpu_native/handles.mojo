@@ -1,202 +1,201 @@
 """wgpu._backend.wgpu_native.handles - strongly typed handle wrappers (newtype pattern)."""
 
-from std.memory import OpaquePointer
-from wgpu._backend.wgpu_native.nulls import null_opaque
+from wgpu._backend.wgpu_native.cptr import COpaquePtr
 
 
 @fieldwise_init
-struct AdapterHandle(TrivialRegisterPassable, Copyable):
-    var raw: OpaquePointer[MutUntrackedOrigin]
+struct AdapterHandle(RegisterPassable, ImplicitlyCopyable):
+    var raw: COpaquePtr
 
     @staticmethod
     def null() -> AdapterHandle:
-        return AdapterHandle(null_opaque())
+        return AdapterHandle(None)
 
 
 @fieldwise_init
-struct DeviceHandle(TrivialRegisterPassable, Copyable):
-    var raw: OpaquePointer[MutUntrackedOrigin]
+struct DeviceHandle(RegisterPassable, ImplicitlyCopyable):
+    var raw: COpaquePtr
 
     @staticmethod
     def null() -> DeviceHandle:
-        return DeviceHandle(null_opaque())
+        return DeviceHandle(None)
 
 
 @fieldwise_init
-struct QueueHandle(TrivialRegisterPassable, Copyable):
-    var raw: OpaquePointer[MutUntrackedOrigin]
+struct QueueHandle(RegisterPassable, ImplicitlyCopyable):
+    var raw: COpaquePtr
 
     @staticmethod
     def null() -> QueueHandle:
-        return QueueHandle(null_opaque())
+        return QueueHandle(None)
 
 
 @fieldwise_init
-struct BufferHandle(TrivialRegisterPassable, Copyable):
-    var raw: OpaquePointer[MutUntrackedOrigin]
+struct BufferHandle(RegisterPassable, ImplicitlyCopyable):
+    var raw: COpaquePtr
 
     @staticmethod
     def null() -> BufferHandle:
-        return BufferHandle(null_opaque())
+        return BufferHandle(None)
 
 
 @fieldwise_init
-struct TextureHandle(TrivialRegisterPassable, Copyable):
-    var raw: OpaquePointer[MutUntrackedOrigin]
+struct TextureHandle(RegisterPassable, ImplicitlyCopyable):
+    var raw: COpaquePtr
 
     @staticmethod
     def null() -> TextureHandle:
-        return TextureHandle(null_opaque())
+        return TextureHandle(None)
 
 
 @fieldwise_init
-struct TextureViewHandle(TrivialRegisterPassable, Copyable):
-    var raw: OpaquePointer[MutUntrackedOrigin]
+struct TextureViewHandle(RegisterPassable, ImplicitlyCopyable):
+    var raw: COpaquePtr
 
     @staticmethod
     def null() -> TextureViewHandle:
-        return TextureViewHandle(null_opaque())
+        return TextureViewHandle(None)
 
 
 @fieldwise_init
-struct SamplerHandle(TrivialRegisterPassable, Copyable):
-    var raw: OpaquePointer[MutUntrackedOrigin]
+struct SamplerHandle(RegisterPassable, ImplicitlyCopyable):
+    var raw: COpaquePtr
 
     @staticmethod
     def null() -> SamplerHandle:
-        return SamplerHandle(null_opaque())
+        return SamplerHandle(None)
 
 
 @fieldwise_init
-struct ShaderModuleHandle(TrivialRegisterPassable, Copyable):
-    var raw: OpaquePointer[MutUntrackedOrigin]
+struct ShaderModuleHandle(RegisterPassable, ImplicitlyCopyable):
+    var raw: COpaquePtr
 
     @staticmethod
     def null() -> ShaderModuleHandle:
-        return ShaderModuleHandle(null_opaque())
+        return ShaderModuleHandle(None)
 
 
 @fieldwise_init
-struct BindGroupLayoutHandle(TrivialRegisterPassable, Copyable):
-    var raw: OpaquePointer[MutUntrackedOrigin]
+struct BindGroupLayoutHandle(RegisterPassable, ImplicitlyCopyable):
+    var raw: COpaquePtr
 
     @staticmethod
     def null() -> BindGroupLayoutHandle:
-        return BindGroupLayoutHandle(null_opaque())
+        return BindGroupLayoutHandle(None)
 
 
 @fieldwise_init
-struct BindGroupHandle(TrivialRegisterPassable, Copyable):
-    var raw: OpaquePointer[MutUntrackedOrigin]
+struct BindGroupHandle(RegisterPassable, ImplicitlyCopyable):
+    var raw: COpaquePtr
 
     @staticmethod
     def null() -> BindGroupHandle:
-        return BindGroupHandle(null_opaque())
+        return BindGroupHandle(None)
 
 
 @fieldwise_init
-struct PipelineLayoutHandle(TrivialRegisterPassable, Copyable):
-    var raw: OpaquePointer[MutUntrackedOrigin]
+struct PipelineLayoutHandle(RegisterPassable, ImplicitlyCopyable):
+    var raw: COpaquePtr
 
     @staticmethod
     def null() -> PipelineLayoutHandle:
-        return PipelineLayoutHandle(null_opaque())
+        return PipelineLayoutHandle(None)
 
 
 @fieldwise_init
-struct ComputePipelineHandle(TrivialRegisterPassable, Copyable):
-    var raw: OpaquePointer[MutUntrackedOrigin]
+struct ComputePipelineHandle(RegisterPassable, ImplicitlyCopyable):
+    var raw: COpaquePtr
 
     @staticmethod
     def null() -> ComputePipelineHandle:
-        return ComputePipelineHandle(null_opaque())
+        return ComputePipelineHandle(None)
 
 
 @fieldwise_init
-struct RenderPipelineHandle(TrivialRegisterPassable, Copyable):
-    var raw: OpaquePointer[MutUntrackedOrigin]
+struct RenderPipelineHandle(RegisterPassable, ImplicitlyCopyable):
+    var raw: COpaquePtr
 
     @staticmethod
     def null() -> RenderPipelineHandle:
-        return RenderPipelineHandle(null_opaque())
+        return RenderPipelineHandle(None)
 
 
 @fieldwise_init
-struct CommandEncoderHandle(TrivialRegisterPassable, Copyable):
-    var raw: OpaquePointer[MutUntrackedOrigin]
+struct CommandEncoderHandle(RegisterPassable, ImplicitlyCopyable):
+    var raw: COpaquePtr
 
     @staticmethod
     def null() -> CommandEncoderHandle:
-        return CommandEncoderHandle(null_opaque())
+        return CommandEncoderHandle(None)
 
 
 @fieldwise_init
-struct CommandBufferHandle(TrivialRegisterPassable, Copyable):
-    var raw: OpaquePointer[MutUntrackedOrigin]
+struct CommandBufferHandle(RegisterPassable, ImplicitlyCopyable):
+    var raw: COpaquePtr
 
     @staticmethod
     def null() -> CommandBufferHandle:
-        return CommandBufferHandle(null_opaque())
+        return CommandBufferHandle(None)
 
 
 @fieldwise_init
-struct QuerySetHandle(TrivialRegisterPassable, Copyable):
-    var raw: OpaquePointer[MutUntrackedOrigin]
+struct QuerySetHandle(RegisterPassable, ImplicitlyCopyable):
+    var raw: COpaquePtr
 
     @staticmethod
     def null() -> QuerySetHandle:
-        return QuerySetHandle(null_opaque())
+        return QuerySetHandle(None)
 
 
 @fieldwise_init
-struct SurfaceHandle(TrivialRegisterPassable, Copyable):
-    var raw: OpaquePointer[MutUntrackedOrigin]
+struct SurfaceHandle(RegisterPassable, ImplicitlyCopyable):
+    var raw: COpaquePtr
 
     @staticmethod
     def null() -> SurfaceHandle:
-        return SurfaceHandle(null_opaque())
+        return SurfaceHandle(None)
 
 
 @fieldwise_init
-struct InstanceHandle(TrivialRegisterPassable, Copyable):
-    var raw: OpaquePointer[MutUntrackedOrigin]
+struct InstanceHandle(RegisterPassable, ImplicitlyCopyable):
+    var raw: COpaquePtr
 
     @staticmethod
     def null() -> InstanceHandle:
-        return InstanceHandle(null_opaque())
+        return InstanceHandle(None)
 
 
 @fieldwise_init
-struct ComputePassEncoderHandle(TrivialRegisterPassable, Copyable):
-    var raw: OpaquePointer[MutUntrackedOrigin]
+struct ComputePassEncoderHandle(RegisterPassable, ImplicitlyCopyable):
+    var raw: COpaquePtr
 
     @staticmethod
     def null() -> ComputePassEncoderHandle:
-        return ComputePassEncoderHandle(null_opaque())
+        return ComputePassEncoderHandle(None)
 
 
 @fieldwise_init
-struct RenderPassEncoderHandle(TrivialRegisterPassable, Copyable):
-    var raw: OpaquePointer[MutUntrackedOrigin]
+struct RenderPassEncoderHandle(RegisterPassable, ImplicitlyCopyable):
+    var raw: COpaquePtr
 
     @staticmethod
     def null() -> RenderPassEncoderHandle:
-        return RenderPassEncoderHandle(null_opaque())
+        return RenderPassEncoderHandle(None)
 
 
 @fieldwise_init
-struct RenderBundleHandle(TrivialRegisterPassable, Copyable):
-    var raw: OpaquePointer[MutUntrackedOrigin]
+struct RenderBundleHandle(RegisterPassable, ImplicitlyCopyable):
+    var raw: COpaquePtr
 
     @staticmethod
     def null() -> RenderBundleHandle:
-        return RenderBundleHandle(null_opaque())
+        return RenderBundleHandle(None)
 
 
 @fieldwise_init
-struct RenderBundleEncoderHandle(TrivialRegisterPassable, Copyable):
-    var raw: OpaquePointer[MutUntrackedOrigin]
+struct RenderBundleEncoderHandle(RegisterPassable, ImplicitlyCopyable):
+    var raw: COpaquePtr
 
     @staticmethod
     def null() -> RenderBundleEncoderHandle:
-        return RenderBundleEncoderHandle(null_opaque())
+        return RenderBundleEncoderHandle(None)

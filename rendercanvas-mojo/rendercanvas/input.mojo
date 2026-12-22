@@ -1,5 +1,5 @@
 """
-rendercanvas.input — High-level input state tracking for GLFW-backed windows.
+Rendercanvas.input — High-level input state tracking for GLFW-backed windows.
 
 Drains the C-side event ring buffer each frame and maintains per-key /
 per-button pressed / just-pressed / just-released state, cursor position
@@ -18,6 +18,7 @@ Usage (inside a render loop):
         var (mx, my) = input.get_mouse_pos()
 """
 
+from rendercanvas.cptr import raw_alloc
 from rendercanvas.glfw import (
     GLFWLib, MojoInputEvent, InputEventType,
     GLFW_PRESS, GLFW_RELEASE,
@@ -35,14 +36,14 @@ struct InputState(Movable):
     """
 
     # Key state arrays — indexed by GLFW key code (0..511)
-    var _keys_pressed:       Pointer[Bool, MutUntrackedOrigin]
-    var _keys_just_pressed:  Pointer[Bool, MutUntrackedOrigin]
-    var _keys_just_released: Pointer[Bool, MutUntrackedOrigin]
+    var _keys_pressed:       Pointer[Bool, MutUnsafeUntrackedOrigin]
+    var _keys_just_pressed:  Pointer[Bool, MutUnsafeUntrackedOrigin]
+    var _keys_just_released: Pointer[Bool, MutUnsafeUntrackedOrigin]
 
     # Mouse button state (0..7)
-    var _mouse_pressed:       Pointer[Bool, MutUntrackedOrigin]
-    var _mouse_just_pressed:  Pointer[Bool, MutUntrackedOrigin]
-    var _mouse_just_released: Pointer[Bool, MutUntrackedOrigin]
+    var _mouse_pressed:       Pointer[Bool, MutUnsafeUntrackedOrigin]
+    var _mouse_just_pressed:  Pointer[Bool, MutUnsafeUntrackedOrigin]
+    var _mouse_just_released: Pointer[Bool, MutUnsafeUntrackedOrigin]
 
     # Cursor position and per-frame delta
     var mouse_x:  Float64
@@ -55,12 +56,12 @@ struct InputState(Movable):
     var scroll_y: Float64
 
     def __init__(out self):
-        self._keys_pressed       = alloc[Bool](_MAX_KEYS)
-        self._keys_just_pressed  = alloc[Bool](_MAX_KEYS)
-        self._keys_just_released = alloc[Bool](_MAX_KEYS)
-        self._mouse_pressed       = alloc[Bool](_MAX_MOUSE_BUTTONS)
-        self._mouse_just_pressed  = alloc[Bool](_MAX_MOUSE_BUTTONS)
-        self._mouse_just_released = alloc[Bool](_MAX_MOUSE_BUTTONS)
+        self._keys_pressed       = raw_alloc[Bool](_MAX_KEYS)
+        self._keys_just_pressed  = raw_alloc[Bool](_MAX_KEYS)
+        self._keys_just_released = raw_alloc[Bool](_MAX_KEYS)
+        self._mouse_pressed       = raw_alloc[Bool](_MAX_MOUSE_BUTTONS)
+        self._mouse_just_pressed  = raw_alloc[Bool](_MAX_MOUSE_BUTTONS)
+        self._mouse_just_released = raw_alloc[Bool](_MAX_MOUSE_BUTTONS)
 
         # Zero-initialize all arrays
         for i in range(_MAX_KEYS):
@@ -120,7 +121,7 @@ struct InputState(Movable):
 
     def update(mut self, glfw: GLFWLib):
         """Drain the C-side event queue and update state. Call AFTER poll_events()."""
-        var evt = alloc[MojoInputEvent](1)
+        var evt = raw_alloc[MojoInputEvent](1)
         while Bool(glfw.poll_input_event(evt)):
             self._process_event(evt[])
         evt.unsafe_free()

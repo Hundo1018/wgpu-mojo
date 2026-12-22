@@ -59,6 +59,7 @@ __attribute__((export_name("mw_free"))) void mw_free(void *p) { rt_free(p); }
 
 // stdio left over from Mojo's print paths; a browser build has no fds.
 int dup(int fd) { return fd; }
+int close(int fd) { (void)fd; return 0; }   // Mojo 1.3's FileHandle closes the descriptor itself
 int fclose(void *f) { (void)f; return 0; }
 void *fdopen(int fd, const char *mode) { (void)fd; (void)mode; return 0; }
 int fflush(void *f) { (void)f; return 0; }

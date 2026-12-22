@@ -6,7 +6,8 @@ bridge loads and returns no spurious events.
 """
 
 from std.testing import assert_equal, assert_true, assert_false
-from rendercanvas.nulls import null_opaque
+from std.memory import OpaquePointer
+from rendercanvas.cptr import raw_alloc
 from rendercanvas.glfw import (
     GLFWLib, MojoInputEvent, InputEventType,
     GLFW_CLIENT_API, GLFW_NO_API, GLFW_RESIZABLE, GLFW_FALSE, GLFW_TRUE,
@@ -35,10 +36,10 @@ def test_glfw_input_integration() raises:
     var title = String("test_input")
     var title_bytes = title.as_bytes()
     var raw = Pointer(title_bytes.unsafe_ptr()).unsafe_bitcast[NoneType]()
-    var title_ptr = rebind[OpaquePointer[MutUntrackedOrigin]](raw)
+    var title_ptr = rebind[OpaquePointer[MutUnsafeUntrackedOrigin]](raw)
     var window = glfw.create_window(Int32(1), Int32(1), title_ptr)
     _ = title_bytes
-    assert_true(window != null_opaque())
+    assert_true(Bool(window))
 
     # Exercise polling functions — should not crash
     var key_state = glfw.get_key(window, GLFW_KEY_A)
@@ -47,8 +48,8 @@ def test_glfw_input_integration() raises:
     var btn_state = glfw.get_mouse_button(window, GLFW_MOUSE_BUTTON_LEFT)
     assert_equal(btn_state, GLFW_RELEASE)
 
-    var cx_p = alloc[Float64](1)
-    var cy_p = alloc[Float64](1)
+    var cx_p = raw_alloc[Float64](1)
+    var cy_p = raw_alloc[Float64](1)
     glfw.get_cursor_pos(window, cx_p, cy_p)
     # Cursor pos is undefined for newly created window; just check it doesn't crash
     _ = cx_p[]
@@ -73,7 +74,7 @@ def test_glfw_input_integration() raises:
     assert_true(count < Int32(10))
 
     # Drain any events that appeared
-    var evt = alloc[MojoInputEvent](1)
+    var evt = raw_alloc[MojoInputEvent](1)
     var drained = 0
     while Bool(glfw.poll_input_event(evt)):
         drained += 1

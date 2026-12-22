@@ -2,10 +2,9 @@
 ComputePassEncoder RAII wrapper.
 """
 
-from std.memory import OpaquePointer
+from wgpu._backend.wgpu_native.cptr import COpaquePtr
 from std.memory import ArcPointer
 from wgpu._backend.wgpu_native.loader import WGPULib
-from wgpu._backend.wgpu_native.nulls import null_opaque, null_ptr, null_any_ptr
 from wgpu._backend.wgpu_native.types import (
     WGPUComputePassEncoderHandle, WGPUComputePipelineHandle,
     WGPUBindGroupHandle, WGPUBufferHandle, WGPUQuerySetHandle,
@@ -45,13 +44,13 @@ struct ComputePassEncoder(Movable, not Deinitable else "Must call end() or aband
 
     def set_bind_group(self, index: UInt32, bind_group: WGPUBindGroupHandle):
         self._lib[].compute_pass_set_bind_group(
-            self._handle, index, bind_group, null_opaque(), UInt(0)
+            self._handle, index, bind_group, None, UInt(0)
         )
 
     def set_bind_group(self, index: UInt32, bind_group: BindGroup):
         """Wrapper-first overload — accepts RAII BindGroup directly."""
         self._lib[].compute_pass_set_bind_group(
-            self._handle, index, bind_group.handle().raw, null_opaque(), UInt(0)
+            self._handle, index, bind_group.handle().raw, None, UInt(0)
         )
 
     def set_bind_group_with_offsets(
@@ -60,7 +59,7 @@ struct ComputePassEncoder(Movable, not Deinitable else "Must call end() or aband
         bind_group: WGPUBindGroupHandle,
         offsets: List[UInt32],
     ):
-        var ptr = rebind[Pointer[UInt32, MutUntrackedOrigin]](offsets.unsafe_ptr())
+        var ptr = rebind[Pointer[UInt32, MutUnsafeUntrackedOrigin]](offsets.unsafe_ptr())
         self._lib[].compute_pass_set_bind_group(
             self._handle, index, bind_group,
             ptr.unsafe_bitcast[NoneType](), UInt(len(offsets))
@@ -73,7 +72,7 @@ struct ComputePassEncoder(Movable, not Deinitable else "Must call end() or aband
         offsets: List[UInt32],
     ):
         """Wrapper-first overload — accepts RAII BindGroup directly."""
-        var ptr = rebind[Pointer[UInt32, MutUntrackedOrigin]](offsets.unsafe_ptr())
+        var ptr = rebind[Pointer[UInt32, MutUnsafeUntrackedOrigin]](offsets.unsafe_ptr())
         self._lib[].compute_pass_set_bind_group(
             self._handle, index, bind_group.handle().raw,
             ptr.unsafe_bitcast[NoneType](), UInt(len(offsets))
@@ -132,7 +131,7 @@ struct ComputePassEncoder(Movable, not Deinitable else "Must call end() or aband
     # wgpu-native extensions
     # ------------------------------------------------------------------
 
-    def set_immediates(self, offset: UInt32, size_bytes: UInt32, data: OpaquePointer[MutUntrackedOrigin]):
+    def set_immediates(self, offset: UInt32, size_bytes: UInt32, data: COpaquePtr):
         """Write immediate (push-constant) data. Requires the Immediates feature."""
         self._lib[].compute_pass_set_immediates(self._handle, offset, data, UInt(size_bytes))
 

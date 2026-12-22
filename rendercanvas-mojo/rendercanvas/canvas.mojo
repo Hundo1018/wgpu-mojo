@@ -1,5 +1,5 @@
 """
-rendercanvas.canvas — RenderCanvas: GLFW window + wgpu Surface, glued together.
+Rendercanvas.canvas — RenderCanvas: GLFW window + wgpu Surface, glued together.
 
 Usage (typical render loop):
 
@@ -20,16 +20,17 @@ Usage (typical render loop):
 The title String must not be empty (GLFW requirement).
 """
 
+from std.memory import OpaquePointer
+from rendercanvas.cptr import COpaquePtr
 from wgpu._backend.wgpu_native.types import WGPUTextureHandle
 from wgpu.adapter import Adapter
 from wgpu.device import Device
 from wgpu.surface import Surface, SurfaceFrame
 from rendercanvas.glfw import GLFWLib, GLFW_CLIENT_API, GLFW_NO_API, GLFW_RESIZABLE, GLFW_TRUE
-from rendercanvas.nulls import null_opaque
 from rendercanvas.input import InputState
 
 
-comptime NULL_PTR = null_opaque()
+comptime NULL_PTR = None
 
 
 struct RenderCanvas(Movable):
@@ -40,7 +41,7 @@ struct RenderCanvas(Movable):
     """
 
     var _glfw:    GLFWLib
-    var _window:  OpaquePointer[MutUntrackedOrigin]
+    var _window:  COpaquePtr
     var _surface: Surface
     var _width:   Int32
     var _height:  Int32
@@ -66,7 +67,7 @@ struct RenderCanvas(Movable):
         # Pass null-terminated title; String internal buffer is null-terminated.
         var title_bytes = title.as_bytes()
         var raw         = Pointer(title_bytes.unsafe_ptr()).unsafe_bitcast[NoneType]()
-        var title_ptr   = rebind[OpaquePointer[MutUntrackedOrigin]](raw)
+        var title_ptr   = rebind[OpaquePointer[MutUnsafeUntrackedOrigin]](raw)
         var window = glfw.create_window(width, height, title_ptr)
         _ = title_bytes  # keep alive past glfwCreateWindow
         if window == NULL_PTR:

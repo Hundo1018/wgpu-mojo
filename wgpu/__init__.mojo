@@ -87,10 +87,10 @@ from wgpu._backend.wgpu_native.structs import (
 )
 
 # Helpers a consumer needs to fill raw descriptors (they were reachable only through the private `_ffi` /
-# `_backend` paths, which ludens-engine imported at 76 places): null pointers, heap storage for descriptor
+# `_backend` paths, which ludens-engine imported at 76 places): nullable pointers, heap storage for descriptor
 # arrays, the raw texture handle, and the timestamp-writes descriptor.
-from wgpu._backend.wgpu_native.nulls import null_opaque, null_ptr
 from wgpu._backend.wgpu_native.alloc_guard import raw_alloc
+from wgpu._backend.wgpu_native.cptr import CPtr, COpaquePtr
 from wgpu._backend.wgpu_native.types import WGPUTextureHandle
 from wgpu._backend.wgpu_native.structs import WGPUPassTimestampWrites
 

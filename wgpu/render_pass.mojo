@@ -2,10 +2,9 @@
 RenderPassEncoder RAII wrapper.
 """
 
-from std.memory import OpaquePointer
+from wgpu._backend.wgpu_native.cptr import COpaquePtr
 from std.memory import ArcPointer
 from wgpu._backend.wgpu_native.loader import WGPULib
-from wgpu._backend.wgpu_native.nulls import null_opaque, null_ptr, null_any_ptr
 from wgpu._backend.wgpu_native.types import (
     WGPURenderPassEncoderHandle, WGPURenderPipelineHandle,
     WGPUBindGroupHandle, WGPUBufferHandle, WGPURenderBundleHandle,
@@ -55,12 +54,12 @@ struct FrameRenderPass(Movable, not Deinitable else "Must call end() or abandon(
 
     def set_bind_group(self, index: UInt32, bind_group: WGPUBindGroupHandle):
         self._lib[].render_pass_set_bind_group(
-            self._handle, index, bind_group, UInt(0), null_opaque()
+            self._handle, index, bind_group, UInt(0), None
         )
 
     def set_bind_group(self, index: UInt32, bind_group: BindGroup):
         self._lib[].render_pass_set_bind_group(
-            self._handle, index, bind_group.handle().raw, UInt(0), null_opaque()
+            self._handle, index, bind_group.handle().raw, UInt(0), None
         )
 
     def draw(
@@ -157,13 +156,13 @@ struct RenderPassEncoder(Movable, not Deinitable else "Must call end() or abando
 
     def set_bind_group(self, index: UInt32, bind_group: WGPUBindGroupHandle):
         self._lib[].render_pass_set_bind_group(
-            self._handle, index, bind_group, UInt(0), null_opaque()
+            self._handle, index, bind_group, UInt(0), None
         )
 
     def set_bind_group(self, index: UInt32, bind_group: BindGroup):
         """Wrapper-first overload — accepts RAII BindGroup directly."""
         self._lib[].render_pass_set_bind_group(
-            self._handle, index, bind_group.handle().raw, UInt(0), null_opaque()
+            self._handle, index, bind_group.handle().raw, UInt(0), None
         )
 
     def set_bind_group_with_offsets(
@@ -172,7 +171,7 @@ struct RenderPassEncoder(Movable, not Deinitable else "Must call end() or abando
         bind_group: WGPUBindGroupHandle,
         offsets: List[UInt32],
     ):
-        var ptr = rebind[Pointer[UInt32, MutUntrackedOrigin]](offsets.unsafe_ptr())
+        var ptr = rebind[Pointer[UInt32, MutUnsafeUntrackedOrigin]](offsets.unsafe_ptr())
         self._lib[].render_pass_set_bind_group(
             self._handle, index, bind_group, UInt(len(offsets)), ptr.unsafe_bitcast[NoneType]()
         )
@@ -266,7 +265,7 @@ struct RenderPassEncoder(Movable, not Deinitable else "Must call end() or abando
     def set_scissor_rect(self, x: UInt32, y: UInt32, width: UInt32, height: UInt32):
         self._lib[].render_pass_set_scissor_rect(self._handle, x, y, width, height)
 
-    def set_blend_constant(self, color: Pointer[WGPUColor, MutUntrackedOrigin]):
+    def set_blend_constant(self, color: Pointer[WGPUColor, MutUnsafeUntrackedOrigin]):
         self._lib[].render_pass_set_blend_constant(self._handle, color.unsafe_bitcast[NoneType]())
 
     def set_stencil_reference(self, reference: UInt32):
@@ -279,7 +278,7 @@ struct RenderPassEncoder(Movable, not Deinitable else "Must call end() or abando
         self._lib[].render_pass_end_occlusion_query(self._handle)
 
     def execute_bundles(self, bundles: List[WGPURenderBundleHandle]):
-        var ptr = rebind[Pointer[WGPURenderBundleHandle, MutUntrackedOrigin]](bundles.unsafe_ptr())
+        var ptr = rebind[Pointer[WGPURenderBundleHandle, MutUnsafeUntrackedOrigin]](bundles.unsafe_ptr())
         self._lib[].render_pass_execute_bundles(self._handle, UInt(len(bundles)), ptr)
 
     def execute_bundles(self, bundles: List[RenderBundle]):
@@ -287,7 +286,7 @@ struct RenderPassEncoder(Movable, not Deinitable else "Must call end() or abando
         var handles = List[WGPURenderBundleHandle](capacity=len(bundles))
         for i in range(len(bundles)):
             handles.append(bundles[i].handle().raw)
-        var ptr = rebind[Pointer[WGPURenderBundleHandle, MutUntrackedOrigin]](handles.unsafe_ptr())
+        var ptr = rebind[Pointer[WGPURenderBundleHandle, MutUnsafeUntrackedOrigin]](handles.unsafe_ptr())
         self._lib[].render_pass_execute_bundles(self._handle, UInt(len(handles)), ptr)
         _ = handles^
 
@@ -327,7 +326,7 @@ struct RenderPassEncoder(Movable, not Deinitable else "Must call end() or abando
     # ------------------------------------------------------------------
 
     def set_immediates(
-        self, offset: UInt32, size_bytes: UInt32, data: OpaquePointer[MutUntrackedOrigin]
+        self, offset: UInt32, size_bytes: UInt32, data: COpaquePtr
     ):
         """Write immediate (push-constant) data. Requires the Immediates feature."""
         self._lib[].render_pass_set_immediates(self._handle, offset, data, UInt(size_bytes))

@@ -21,7 +21,7 @@ def test_create_render_bundle_encoder() raises:
     var formats = List[UInt32]()
     formats.append(WGPUTextureFormat.RGBA8Unorm)
     var enc = device.create_render_bundle_encoder(formats, "test_enc")
-    var valid = Int(enc.handle().raw) != 0
+    var valid = Bool(enc.handle().raw)
     enc^.abandon()
     assert_true(valid)
     _ = device^  # keep device alive through encoder lifetime (ASAP-drop guard)

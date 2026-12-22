@@ -144,3 +144,24 @@ void mojo_probe_dispatch_pop_error_like(CallbackInfo40 info) {
     volatile char* t = text;   /* volatile: the clobber must not be elided */
     for (unsigned i = 0; i < sizeof(text); i++) t[i] = 'X';
 }
+
+// NULL in every place webgpu.h allows it: no adapter, a NULL string view.
+void mojo_probe_dispatch_adapter_null(CallbackInfo40 info) {
+    StringView16 msg = { 0, 0 };
+    ((mojo_adapter_like_cb)info.callback)(3, 0, msg, info.userdata1, info.userdata2);
+}
+
+// A NULL view whose length says "NUL-terminated" (SIZE_MAX): the callee must not read it.
+void mojo_probe_dispatch_pop_error_null(CallbackInfo40 info) {
+    StringView16 msg = { 0, (uint64_t)-1 };
+    ((mojo_pop_error_like_cb)info.callback)(1, 1, msg, info.userdata1, info.userdata2);
+}
+
+// Same shape as wgpuDevicePoll: every argument has to arrive, in order, and
+// NULL as NULL. Returns a different value for each argument that does not.
+uint32_t mojo_probe_poll_like(void* device, uint32_t wait, const uint64_t* submission_index) {
+    if (device != (void*)0x1234) return 1;
+    if (wait != 1) return 2;
+    if (submission_index != 0) return 3;
+    return 0;
+}

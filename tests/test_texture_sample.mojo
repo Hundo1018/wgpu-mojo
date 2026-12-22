@@ -3,7 +3,6 @@ Validate sampled texture bind group and render pipeline creation.
 Requires GPU hardware.
 """
 
-from wgpu._backend.wgpu_native.nulls import null_opaque, null_ptr, null_any_ptr
 from std.testing import assert_true
 from std.memory import alloc
 from wgpu.device import Device
@@ -110,28 +109,28 @@ def test_sampled_texture_pipeline_creation() raises:
 
     var bgl_entries: List[WGPUBindGroupLayoutEntry] = [
         WGPUBindGroupLayoutEntry(
-            null_opaque(), UInt32(0), WGPUShaderStage.FRAGMENT.value, UInt32(0),
-            WGPUBufferBindingLayout(null_opaque(), UInt32(0), UInt32(0), UInt64(0)),
-            WGPUSamplerBindingLayout(null_opaque(), UInt32(0)),
-            WGPUTextureBindingLayout(null_opaque(), WGPUTextureSampleType.Float, WGPUTextureViewDimension.D2, UInt32(0)),
-            WGPUStorageTextureBindingLayout(null_opaque(), UInt32(0), UInt32(0), UInt32(0)),
+            None, UInt32(0), WGPUShaderStage.FRAGMENT.value, UInt32(0),
+            WGPUBufferBindingLayout(None, UInt32(0), UInt32(0), UInt64(0)),
+            WGPUSamplerBindingLayout(None, UInt32(0)),
+            WGPUTextureBindingLayout(None, WGPUTextureSampleType.Float, WGPUTextureViewDimension.D2, UInt32(0)),
+            WGPUStorageTextureBindingLayout(None, UInt32(0), UInt32(0), UInt32(0)),
         ),
         WGPUBindGroupLayoutEntry(
-            null_opaque(), UInt32(1), WGPUShaderStage.FRAGMENT.value, UInt32(0),
-            WGPUBufferBindingLayout(null_opaque(), UInt32(0), UInt32(0), UInt64(0)),
-            WGPUSamplerBindingLayout(null_opaque(), WGPUSamplerBindingType.Filtering),
-            WGPUTextureBindingLayout(null_opaque(), UInt32(0), UInt32(0), UInt32(0)),
-            WGPUStorageTextureBindingLayout(null_opaque(), UInt32(0), UInt32(0), UInt32(0)),
+            None, UInt32(1), WGPUShaderStage.FRAGMENT.value, UInt32(0),
+            WGPUBufferBindingLayout(None, UInt32(0), UInt32(0), UInt64(0)),
+            WGPUSamplerBindingLayout(None, WGPUSamplerBindingType.Filtering),
+            WGPUTextureBindingLayout(None, UInt32(0), UInt32(0), UInt32(0)),
+            WGPUStorageTextureBindingLayout(None, UInt32(0), UInt32(0), UInt32(0)),
         ),
     ]
     var bgl = device.create_bind_group_layout(bgl_entries)
 
     var bg_entries: List[WGPUBindGroupEntry] = [
         WGPUBindGroupEntry(
-            null_opaque(), UInt32(0), null_opaque(), UInt64(0), UInt64(0), null_opaque(), view.handle().raw
+            None, UInt32(0), None, UInt64(0), UInt64(0), None, view.handle().raw
         ),
         WGPUBindGroupEntry(
-            null_opaque(), UInt32(1), null_opaque(), UInt64(0), UInt64(0), sampler.handle().raw, null_opaque()
+            None, UInt32(1), None, UInt64(0), UInt64(0), sampler.handle().raw, None
         ),
     ]
     var bg = device.create_bind_group(bgl, bg_entries)
@@ -414,18 +413,18 @@ def test_texture_upload_readback() raises:
 
     var bgl_entries: List[WGPUBindGroupLayoutEntry] = [
         WGPUBindGroupLayoutEntry(
-            null_opaque(), UInt32(0), WGPUShaderStage.COMPUTE.value, UInt32(0),
-            WGPUBufferBindingLayout(null_opaque(), UInt32(0), UInt32(0), UInt64(0)),
-            WGPUSamplerBindingLayout(null_opaque(), UInt32(0)),
-            WGPUTextureBindingLayout(null_opaque(), WGPUTextureSampleType.UnfilterableFloat, WGPUTextureViewDimension.D2, UInt32(0)),
-            WGPUStorageTextureBindingLayout(null_opaque(), UInt32(0), UInt32(0), UInt32(0)),
+            None, UInt32(0), WGPUShaderStage.COMPUTE.value, UInt32(0),
+            WGPUBufferBindingLayout(None, UInt32(0), UInt32(0), UInt64(0)),
+            WGPUSamplerBindingLayout(None, UInt32(0)),
+            WGPUTextureBindingLayout(None, WGPUTextureSampleType.UnfilterableFloat, WGPUTextureViewDimension.D2, UInt32(0)),
+            WGPUStorageTextureBindingLayout(None, UInt32(0), UInt32(0), UInt32(0)),
         ),
         WGPUBindGroupLayoutEntry(
-            null_opaque(), UInt32(1), WGPUShaderStage.COMPUTE.value, UInt32(0),
-            WGPUBufferBindingLayout(null_opaque(), WGPUBufferBindingType.Storage, UInt32(0), UInt64(0)),
-            WGPUSamplerBindingLayout(null_opaque(), UInt32(0)),
-            WGPUTextureBindingLayout(null_opaque(), UInt32(0), UInt32(0), UInt32(0)),
-            WGPUStorageTextureBindingLayout(null_opaque(), UInt32(0), UInt32(0), UInt32(0)),
+            None, UInt32(1), WGPUShaderStage.COMPUTE.value, UInt32(0),
+            WGPUBufferBindingLayout(None, WGPUBufferBindingType.Storage, UInt32(0), UInt64(0)),
+            WGPUSamplerBindingLayout(None, UInt32(0)),
+            WGPUTextureBindingLayout(None, UInt32(0), UInt32(0), UInt32(0)),
+            WGPUStorageTextureBindingLayout(None, UInt32(0), UInt32(0), UInt32(0)),
         ),
     ]
     var bgl = device.create_bind_group_layout(bgl_entries)
@@ -436,10 +435,10 @@ def test_texture_upload_readback() raises:
     var tex_view = texture.create_view_default()
     var bg_entries: List[WGPUBindGroupEntry] = [
         WGPUBindGroupEntry(
-            null_opaque(), UInt32(0), null_opaque(), UInt64(0), UInt64(0), null_opaque(), tex_view.handle().raw
+            None, UInt32(0), None, UInt64(0), UInt64(0), None, tex_view.handle().raw
         ),
         WGPUBindGroupEntry(
-            null_opaque(), UInt32(1), storage_buffer.handle().raw, UInt64(0), WGPU_WHOLE_SIZE, null_opaque(), null_opaque()
+            None, UInt32(1), storage_buffer.handle().raw, UInt64(0), WGPU_WHOLE_SIZE, None, None
         ),
     ]
     var bg = device.create_bind_group(bgl, bg_entries)

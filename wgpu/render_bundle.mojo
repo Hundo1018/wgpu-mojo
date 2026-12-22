@@ -17,10 +17,9 @@ Usage:
     rpass.execute_bundles(List[RenderBundle](bundle))
 """
 
-from std.memory import OpaquePointer
+from wgpu._backend.wgpu_native.cptr import COpaquePtr
 from std.memory import ArcPointer
 from wgpu._backend.wgpu_native.loader import WGPULib
-from wgpu._backend.wgpu_native.nulls import null_opaque
 from wgpu._backend.wgpu_native.types import (
     WGPURenderBundleHandle, WGPURenderBundleEncoderHandle,
     WGPURenderPipelineHandle, WGPUBindGroupHandle,
@@ -70,7 +69,7 @@ struct RenderBundle(Movable, Boolable):
         return RenderBundleHandle(self._handle)
 
     def __bool__(self) -> Bool:
-        return Int(self._handle) != 0
+        return Bool(self._handle)
 
 struct RenderBundleEncoder(Movable, not Deinitable else "Must call finish() or abandon()"):
     """Records draw commands into a RenderBundle.
@@ -102,7 +101,7 @@ struct RenderBundleEncoder(Movable, not Deinitable else "Must call finish() or a
         """Finish recording and return a RenderBundle (linear-type obligation)."""
         var label_sv = str_to_sv(label) if label.byte_length() > 0 else WGPUStringView.null_view()
         with AllocGuard[WGPURenderBundleDescriptor](1) as desc_p:
-            desc_p[] = WGPURenderBundleDescriptor(null_opaque(), label_sv)
+            desc_p[] = WGPURenderBundleDescriptor(None, label_sv)
             var result = self._lib[].render_bundle_encoder_finish(self._handle, desc_p)
             self._lib[].render_bundle_encoder_release(self._handle)
             return RenderBundle(self._lib, result)
@@ -123,12 +122,12 @@ struct RenderBundleEncoder(Movable, not Deinitable else "Must call finish() or a
 
     def set_bind_group(self, index: UInt32, bind_group: WGPUBindGroupHandle):
         self._lib[].render_bundle_encoder_set_bind_group(
-            self._handle, index, bind_group, UInt(0), null_opaque()
+            self._handle, index, bind_group, UInt(0), None
         )
 
     def set_bind_group(self, index: UInt32, bind_group: BindGroup):
         self._lib[].render_bundle_encoder_set_bind_group(
-            self._handle, index, bind_group.handle().raw, UInt(0), null_opaque()
+            self._handle, index, bind_group.handle().raw, UInt(0), None
         )
 
     def set_vertex_buffer(
@@ -136,7 +135,7 @@ struct RenderBundleEncoder(Movable, not Deinitable else "Must call finish() or a
         slot: UInt32,
         buffer: WGPUBufferHandle,
         offset: UInt64 = 0,
-        size: UInt64 = UInt64.MAX,
+        size: UInt64 = UInt64.max,
     ):
         self._lib[].render_bundle_encoder_set_vertex_buffer(
             self._handle, slot, buffer, offset, size
@@ -147,7 +146,7 @@ struct RenderBundleEncoder(Movable, not Deinitable else "Must call finish() or a
         slot: UInt32,
         buffer: Buffer,
         offset: UInt64 = 0,
-        size: UInt64 = UInt64.MAX,
+        size: UInt64 = UInt64.max,
     ):
         self._lib[].render_bundle_encoder_set_vertex_buffer(
             self._handle, slot, buffer.handle().raw, offset, size
@@ -158,7 +157,7 @@ struct RenderBundleEncoder(Movable, not Deinitable else "Must call finish() or a
         buffer: WGPUBufferHandle,
         format: UInt32,
         offset: UInt64 = 0,
-        size: UInt64 = UInt64.MAX,
+        size: UInt64 = UInt64.max,
     ):
         self._lib[].render_bundle_encoder_set_index_buffer(
             self._handle, buffer, format, offset, size
@@ -169,7 +168,7 @@ struct RenderBundleEncoder(Movable, not Deinitable else "Must call finish() or a
         buffer: Buffer,
         format: UInt32,
         offset: UInt64 = 0,
-        size: UInt64 = UInt64.MAX,
+        size: UInt64 = UInt64.max,
     ):
         self._lib[].render_bundle_encoder_set_index_buffer(
             self._handle, buffer.handle().raw, format, offset, size
@@ -240,7 +239,7 @@ struct RenderBundleEncoder(Movable, not Deinitable else "Must call finish() or a
     # ------------------------------------------------------------------
 
     def set_immediates(
-        self, offset: UInt32, size_bytes: UInt32, data: OpaquePointer[MutUntrackedOrigin]
+        self, offset: UInt32, size_bytes: UInt32, data: COpaquePtr
     ):
         """Write immediate (push-constant) data. Requires the Immediates feature."""
         self._lib[].render_bundle_encoder_set_immediates(
