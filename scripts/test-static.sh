@@ -15,7 +15,7 @@ cd "$(dirname "$0")/.."
 NON_GPU=(
   tests/test_types.mojo tests/test_alloc_guard.mojo tests/test_handle_newtypes.mojo
   tests/test_lifetimes_string_view.mojo tests/test_structs.mojo
-  tests/test_native_ext.mojo tests/test_callback_abi.mojo tests/test_callback_slot.mojo
+  tests/test_native_ext.mojo tests/test_callback_abi.mojo tests/test_callback_slot.mojo tests/test_descriptors.mojo
 )
 GPU=(
   tests/test_instance.mojo tests/test_device.mojo tests/test_buffer.mojo

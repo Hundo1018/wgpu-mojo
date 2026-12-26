@@ -130,9 +130,9 @@ def main() raises:
     #   slot 1 — fire_out (read-write storage, COMPUTE)
     #   slot 2 — params   (uniform,            COMPUTE)
     var c_bgl_entries: List[WGPUBindGroupLayoutEntry] = [
-        BGL.buffer_storage(UInt32(0), WGPUShaderStage.COMPUTE.value, read_only=True),
-        BGL.buffer_storage(UInt32(1), WGPUShaderStage.COMPUTE.value, read_only=False),
-        BGL.buffer_uniform(UInt32(2), WGPUShaderStage.COMPUTE.value),
+        BGL.buffer_storage(UInt32(0), WGPUShaderStage.COMPUTE, read_only=True),
+        BGL.buffer_storage(UInt32(1), WGPUShaderStage.COMPUTE, read_only=False),
+        BGL.buffer_uniform(UInt32(2), WGPUShaderStage.COMPUTE),
     ]
     var bgl_compute = device.create_bind_group_layout(c_bgl_entries, "fire_compute_bgl")
 
@@ -140,8 +140,8 @@ def main() raises:
     #   slot 0 — fire     (read-only storage,  FRAGMENT)
     #   slot 1 — params   (uniform,            FRAGMENT)
     var r_bgl_entries: List[WGPUBindGroupLayoutEntry] = [
-        BGL.buffer_storage(UInt32(0), WGPUShaderStage.FRAGMENT.value, read_only=True),
-        BGL.buffer_uniform(UInt32(1), WGPUShaderStage.FRAGMENT.value),
+        BGL.buffer_storage(UInt32(0), WGPUShaderStage.FRAGMENT, read_only=True),
+        BGL.buffer_uniform(UInt32(1), WGPUShaderStage.FRAGMENT),
     ]
     var bgl_render = device.create_bind_group_layout(r_bgl_entries, "fire_render_bgl")
 

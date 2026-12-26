@@ -31,9 +31,9 @@ from wgpu.render_pass   import RenderPassEncoder
 from wgpu.query_set     import QuerySet
 from wgpu.rendercanvas  import RenderCanvas
 
-# Strongly typed handle wrappers (newtype pattern)
+# One type per kind of handle; WGPU<Kind>Handle is the same type
 from wgpu._backend.wgpu_native.handles import (
-    AdapterHandle, DeviceHandle, QueueHandle, BufferHandle,
+    Handle, AdapterHandle, DeviceHandle, QueueHandle, BufferHandle,
     TextureHandle, TextureViewHandle, SamplerHandle, ShaderModuleHandle,
     BindGroupLayoutHandle, BindGroupHandle, PipelineLayoutHandle,
     ComputePipelineHandle, RenderPipelineHandle,
@@ -87,8 +87,8 @@ from wgpu._backend.wgpu_native.structs import (
 )
 
 # Helpers a consumer needs to fill raw descriptors (they were reachable only through the private `_ffi` /
-# `_backend` paths, which ludens-engine imported at 76 places): nullable pointers, heap storage for descriptor
-# arrays, the raw texture handle, and the timestamp-writes descriptor.
+# `_backend` paths, which ludens-engine imported at 76 places): nullable pointers, storage for descriptor
+# arrays, the texture handle, and the timestamp-writes descriptor.
 from wgpu._backend.wgpu_native.alloc_guard import raw_alloc, untracked
 from wgpu._backend.wgpu_native.cptr import CPtr, COpaquePtr
 from wgpu._backend.wgpu_native.types import WGPUTextureHandle
@@ -96,7 +96,7 @@ from wgpu._backend.wgpu_native.structs import WGPUPassTimestampWrites
 
 # New Layer 3 high-level API
 from wgpu.gpu         import GPU, WgpuComputeProgram
-from wgpu.descriptors import BGL
+from wgpu.descriptors import BGL, Binding, SamplerBinding, StorageAccess, TextureSample
 
 # Safe core types (Layer 2 additions)
 from wgpu._core.session import Session

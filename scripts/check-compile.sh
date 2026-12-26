@@ -13,6 +13,7 @@ FILES=(
   tests/test_native_ext.mojo
   tests/test_callback_abi.mojo
   tests/test_callback_slot.mojo
+  tests/test_descriptors.mojo
   tests/test_input_state.mojo
   tests/test_gpu_compile.mojo
   tests/test_instance.mojo

@@ -1,7 +1,7 @@
 """wgpu._backend.wgpu_native.native_ext — wgpu-native extension types and structs."""
 
 from wgpu._backend.wgpu_native.cptr import CPtr, COpaquePtr
-from wgpu._backend.wgpu_native.types import WGPUFlags
+from wgpu._backend.wgpu_native.types import BitFlags, WGPUFlags
 
 # ---------------------------------------------------------------------------
 # WGPUNativeSType constants
@@ -107,62 +107,44 @@ struct WGPULogLevel:
 # ---------------------------------------------------------------------------
 
 @fieldwise_init
-struct WGPUInstanceBackend(TrivialRegisterPassable):
+struct WGPUInstanceBackend(BitFlags):
     var value: UInt64
 
-    comptime ALL        = WGPUInstanceBackend(0)
-    comptime VULKAN     = WGPUInstanceBackend(1 << 0)
-    comptime GL         = WGPUInstanceBackend(1 << 1)
-    comptime METAL      = WGPUInstanceBackend(1 << 2)
-    comptime DX12       = WGPUInstanceBackend(1 << 3)
-    comptime BROWSER    = WGPUInstanceBackend(1 << 5)
-    comptime PRIMARY    = WGPUInstanceBackend((1 << 0) | (1 << 2) | (1 << 3) | (1 << 5))
-    comptime SECONDARY  = WGPUInstanceBackend(1 << 1)
+    comptime ALL        = Self(0)
+    comptime VULKAN     = Self(1 << 0)
+    comptime GL         = Self(1 << 1)
+    comptime METAL      = Self(1 << 2)
+    comptime DX12       = Self(1 << 3)
+    comptime BROWSER    = Self(1 << 5)
+    comptime PRIMARY    = Self((1 << 0) | (1 << 2) | (1 << 3) | (1 << 5))
+    comptime SECONDARY  = Self(1 << 1)
 
-    def __or__(self, rhs: WGPUInstanceBackend) -> WGPUInstanceBackend:
-        return WGPUInstanceBackend(self.value | rhs.value)
-
-    def __and__(self, rhs: WGPUInstanceBackend) -> WGPUInstanceBackend:
-        return WGPUInstanceBackend(self.value & rhs.value)
-
-    def __eq__(self, rhs: WGPUInstanceBackend) -> Bool:
-        return self.value == rhs.value
-
-    def contains(self, flag: WGPUInstanceBackend) -> Bool:
-        return (self.value & flag.value) == flag.value
+    def bits(self) -> UInt64:
+        return self.value
 
 # ---------------------------------------------------------------------------
 # WGPUInstanceFlag bitflags (uint64_t)
 # ---------------------------------------------------------------------------
 
 @fieldwise_init
-struct WGPUInstanceFlag(TrivialRegisterPassable):
+struct WGPUInstanceFlag(BitFlags):
     var value: UInt64
 
-    comptime EMPTY       = WGPUInstanceFlag(0)
-    comptime DEBUG       = WGPUInstanceFlag(1 << 0)
-    comptime VALIDATION  = WGPUInstanceFlag(1 << 1)
-    comptime DISCARD_HAL_LABELS = WGPUInstanceFlag(1 << 2)
-    comptime ALLOW_UNDERLYING_NONCOMPLIANT_ADAPTER = WGPUInstanceFlag(1 << 3)
-    comptime GPU_BASED_VALIDATION = WGPUInstanceFlag(1 << 4)
-    comptime VALIDATION_INDIRECT_CALL = WGPUInstanceFlag(1 << 5)
-    comptime AUTOMATIC_TIMESTAMP_NORMALIZATION = WGPUInstanceFlag(1 << 6)
-    comptime DEFAULT     = WGPUInstanceFlag(1 << 24)
-    comptime DEBUGGING   = WGPUInstanceFlag(1 << 25)
-    comptime ADVANCED_DEBUGGING = WGPUInstanceFlag(1 << 26)
-    comptime WITH_ENV    = WGPUInstanceFlag(1 << 27)
+    comptime EMPTY       = Self(0)
+    comptime DEBUG       = Self(1 << 0)
+    comptime VALIDATION  = Self(1 << 1)
+    comptime DISCARD_HAL_LABELS = Self(1 << 2)
+    comptime ALLOW_UNDERLYING_NONCOMPLIANT_ADAPTER = Self(1 << 3)
+    comptime GPU_BASED_VALIDATION = Self(1 << 4)
+    comptime VALIDATION_INDIRECT_CALL = Self(1 << 5)
+    comptime AUTOMATIC_TIMESTAMP_NORMALIZATION = Self(1 << 6)
+    comptime DEFAULT     = Self(1 << 24)
+    comptime DEBUGGING   = Self(1 << 25)
+    comptime ADVANCED_DEBUGGING = Self(1 << 26)
+    comptime WITH_ENV    = Self(1 << 27)
 
-    def __or__(self, rhs: WGPUInstanceFlag) -> WGPUInstanceFlag:
-        return WGPUInstanceFlag(self.value | rhs.value)
-
-    def __and__(self, rhs: WGPUInstanceFlag) -> WGPUInstanceFlag:
-        return WGPUInstanceFlag(self.value & rhs.value)
-
-    def __eq__(self, rhs: WGPUInstanceFlag) -> Bool:
-        return self.value == rhs.value
-
-    def contains(self, flag: WGPUInstanceFlag) -> Bool:
-        return (self.value & flag.value) == flag.value
+    def bits(self) -> UInt64:
+        return self.value
 
 # ---------------------------------------------------------------------------
 # Native extension structs

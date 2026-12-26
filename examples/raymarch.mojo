@@ -127,7 +127,7 @@ def main() raises:
     )
 
     var bgl = device.create_bind_group_layout(
-        [BGL.buffer_uniform(UInt32(0), WGPUShaderStage.FRAGMENT.value)],
+        [BGL.buffer_uniform(UInt32(0), WGPUShaderStage.FRAGMENT)],
         "raymarch_bgl",
     )
     var pl = device.create_pipeline_layout(bgl, "raymarch_pl")

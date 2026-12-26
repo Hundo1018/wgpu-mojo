@@ -156,8 +156,8 @@ def render_scene(mut device: Device, name: String, shade_wgsl: String) raises:
     var shader = device.create_shader_module_wgsl(wgsl, name + "_shader")
     var bgl = device.create_bind_group_layout(
         [
-            BGL.buffer_storage(UInt32(0), WGPUShaderStage.COMPUTE.value),
-            BGL.buffer_storage(UInt32(1), WGPUShaderStage.COMPUTE.value),
+            BGL.buffer_storage(UInt32(0), WGPUShaderStage.COMPUTE),
+            BGL.buffer_storage(UInt32(1), WGPUShaderStage.COMPUTE),
         ],
         name + "_bgl",
     )
