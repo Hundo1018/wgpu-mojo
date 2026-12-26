@@ -131,10 +131,10 @@ def run_pipeline() raises:
     # ------------------------------------------------------------------
     var bg_entries: List[WGPUBindGroupEntry] = [
         WGPUBindGroupEntry(
-            None, UInt32(0), buf_a.handle().raw, UInt64(0),
+            None, UInt32(0), buf_a.handle(), UInt64(0),
             WGPU_WHOLE_SIZE, None, None),
         WGPUBindGroupEntry(
-            None, UInt32(1), buf_c.handle().raw, UInt64(0),
+            None, UInt32(1), buf_c.handle(), UInt64(0),
             WGPU_WHOLE_SIZE, None, None),
     ]
     var bg = device.create_bind_group(bgl, bg_entries)

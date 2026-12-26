@@ -67,7 +67,7 @@ def test_create_bind_group_with_buffer() raises:
         WGPUBindGroupEntry(
             None,
             UInt32(0),
-            buf.handle().raw,
+            buf.handle(),
             UInt64(0),
             WGPU_WHOLE_SIZE,
             None,
@@ -78,7 +78,7 @@ def test_create_bind_group_with_buffer() raises:
     assert_true(bg)
 
     # Pin: raw handles from buf/bgl are embedded in FFI descriptors
-    # passed to create_bind_group — ASAP could destroy them after .handle().raw
+    # passed to create_bind_group — ASAP could destroy them after .handle()
     _ = buf^
     _ = bgl^
 

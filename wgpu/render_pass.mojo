@@ -50,7 +50,7 @@ struct FrameRenderPass(Movable, not Deinitable else "Must call end() or abandon(
         self._lib[].render_pass_set_pipeline(self._handle, pipeline)
 
     def set_pipeline(self, pipeline: RenderPipeline):
-        self._lib[].render_pass_set_pipeline(self._handle, pipeline.handle().raw)
+        self._lib[].render_pass_set_pipeline(self._handle, pipeline.handle())
 
     def set_bind_group(self, index: UInt32, bind_group: WGPUBindGroupHandle):
         self._lib[].render_pass_set_bind_group(
@@ -59,7 +59,7 @@ struct FrameRenderPass(Movable, not Deinitable else "Must call end() or abandon(
 
     def set_bind_group(self, index: UInt32, bind_group: BindGroup):
         self._lib[].render_pass_set_bind_group(
-            self._handle, index, bind_group.handle().raw, UInt(0), None
+            self._handle, index, bind_group.handle(), UInt(0), None
         )
 
     def draw(
@@ -89,7 +89,7 @@ struct FrameRenderPass(Movable, not Deinitable else "Must call end() or abandon(
         offset: UInt64 = 0,
         size: UInt64 = 0,
     ):
-        self._lib[].render_pass_set_vertex_buffer(self._handle, slot, buffer.handle().raw, offset, size)
+        self._lib[].render_pass_set_vertex_buffer(self._handle, slot, buffer.handle(), offset, size)
 
     def set_index_buffer(
         self,
@@ -107,7 +107,7 @@ struct FrameRenderPass(Movable, not Deinitable else "Must call end() or abandon(
         offset: UInt64 = 0,
         size: UInt64 = 0,
     ):
-        self._lib[].render_pass_set_index_buffer(self._handle, buffer.handle().raw, format, offset, size)
+        self._lib[].render_pass_set_index_buffer(self._handle, buffer.handle(), format, offset, size)
 
     def draw_indexed(
         self,
@@ -152,7 +152,7 @@ struct RenderPassEncoder(Movable, not Deinitable else "Must call end() or abando
 
     def set_pipeline(self, pipeline: RenderPipeline):
         """Wrapper-first overload — accepts RAII RenderPipeline directly."""
-        self._lib[].render_pass_set_pipeline(self._handle, pipeline.handle().raw)
+        self._lib[].render_pass_set_pipeline(self._handle, pipeline.handle())
 
     def set_bind_group(self, index: UInt32, bind_group: WGPUBindGroupHandle):
         self._lib[].render_pass_set_bind_group(
@@ -162,7 +162,7 @@ struct RenderPassEncoder(Movable, not Deinitable else "Must call end() or abando
     def set_bind_group(self, index: UInt32, bind_group: BindGroup):
         """Wrapper-first overload — accepts RAII BindGroup directly."""
         self._lib[].render_pass_set_bind_group(
-            self._handle, index, bind_group.handle().raw, UInt(0), None
+            self._handle, index, bind_group.handle(), UInt(0), None
         )
 
     def set_bind_group_with_offsets(
@@ -193,7 +193,7 @@ struct RenderPassEncoder(Movable, not Deinitable else "Must call end() or abando
         size: UInt64 = 0,
     ):
         """Wrapper-first overload — accepts RAII Buffer directly."""
-        self._lib[].render_pass_set_vertex_buffer(self._handle, slot, buffer.handle().raw, offset, size)
+        self._lib[].render_pass_set_vertex_buffer(self._handle, slot, buffer.handle(), offset, size)
 
     def set_index_buffer(
         self,
@@ -212,7 +212,7 @@ struct RenderPassEncoder(Movable, not Deinitable else "Must call end() or abando
         size: UInt64 = 0,
     ):
         """Wrapper-first overload — accepts RAII Buffer directly."""
-        self._lib[].render_pass_set_index_buffer(self._handle, buffer.handle().raw, format, offset, size)
+        self._lib[].render_pass_set_index_buffer(self._handle, buffer.handle(), format, offset, size)
 
     def draw(
         self,
@@ -242,14 +242,14 @@ struct RenderPassEncoder(Movable, not Deinitable else "Must call end() or abando
 
     def draw_indirect(self, buffer: Buffer, offset: UInt64):
         """Wrapper-first overload — accepts RAII Buffer directly."""
-        self._lib[].render_pass_draw_indirect(self._handle, buffer.handle().raw, offset)
+        self._lib[].render_pass_draw_indirect(self._handle, buffer.handle(), offset)
 
     def draw_indexed_indirect(self, buffer: WGPUBufferHandle, offset: UInt64):
         self._lib[].render_pass_draw_indexed_indirect(self._handle, buffer, offset)
 
     def draw_indexed_indirect(self, buffer: Buffer, offset: UInt64):
         """Wrapper-first overload — accepts RAII Buffer directly."""
-        self._lib[].render_pass_draw_indexed_indirect(self._handle, buffer.handle().raw, offset)
+        self._lib[].render_pass_draw_indexed_indirect(self._handle, buffer.handle(), offset)
 
     def set_viewport(
         self,
@@ -285,7 +285,7 @@ struct RenderPassEncoder(Movable, not Deinitable else "Must call end() or abando
         """Wrapper-first overload — accepts RAII RenderBundle list directly."""
         var handles = List[WGPURenderBundleHandle](capacity=len(bundles))
         for i in range(len(bundles)):
-            handles.append(bundles[i].handle().raw)
+            handles.append(bundles[i].handle())
         var ptr = rebind[Pointer[WGPURenderBundleHandle, MutUnsafeUntrackedOrigin]](handles.unsafe_ptr())
         self._lib[].render_pass_execute_bundles(self._handle, UInt(len(handles)), ptr)
         _ = handles^
@@ -319,7 +319,7 @@ struct RenderPassEncoder(Movable, not Deinitable else "Must call end() or abando
         self._lib[].render_pass_release(self._handle)
 
     def handle(self) -> RenderPassEncoderHandle:
-        return RenderPassEncoderHandle(self._handle)
+        return self._handle
 
     # ------------------------------------------------------------------
     # wgpu-native extensions
@@ -340,7 +340,7 @@ struct RenderPassEncoder(Movable, not Deinitable else "Must call end() or abando
         self, buffer: Buffer, offset: UInt64, count: UInt32
     ):
         """Wrapper-first overload — accepts RAII Buffer directly."""
-        self._lib[].render_pass_multi_draw_indirect(self._handle, buffer.handle().raw, offset, count)
+        self._lib[].render_pass_multi_draw_indirect(self._handle, buffer.handle(), offset, count)
 
     def multi_draw_indexed_indirect(
         self, buffer: WGPUBufferHandle, offset: UInt64, count: UInt32
@@ -354,7 +354,7 @@ struct RenderPassEncoder(Movable, not Deinitable else "Must call end() or abando
     ):
         """Wrapper-first overload — accepts RAII Buffer directly."""
         self._lib[].render_pass_multi_draw_indexed_indirect(
-            self._handle, buffer.handle().raw, offset, count
+            self._handle, buffer.handle(), offset, count
         )
 
     def multi_draw_indirect_count(
@@ -379,8 +379,8 @@ struct RenderPassEncoder(Movable, not Deinitable else "Must call end() or abando
     ):
         """Wrapper-first overload — accepts RAII Buffers directly."""
         self._lib[].render_pass_multi_draw_indirect_count(
-            self._handle, buffer.handle().raw, offset,
-            count_buffer.handle().raw, count_buffer_offset, max_count
+            self._handle, buffer.handle(), offset,
+            count_buffer.handle(), count_buffer_offset, max_count
         )
 
     def multi_draw_indexed_indirect_count(
@@ -405,8 +405,8 @@ struct RenderPassEncoder(Movable, not Deinitable else "Must call end() or abando
     ):
         """Wrapper-first overload — accepts RAII Buffers directly."""
         self._lib[].render_pass_multi_draw_indexed_indirect_count(
-            self._handle, buffer.handle().raw, offset,
-            count_buffer.handle().raw, count_buffer_offset, max_count
+            self._handle, buffer.handle(), offset,
+            count_buffer.handle(), count_buffer_offset, max_count
         )
 
     def begin_pipeline_statistics_query(
@@ -421,7 +421,7 @@ struct RenderPassEncoder(Movable, not Deinitable else "Must call end() or abando
     ):
         """Wrapper-first overload — accepts RAII QuerySet directly."""
         self._lib[].render_pass_begin_pipeline_statistics_query(
-            self._handle, query_set.handle().raw, query_index
+            self._handle, query_set.handle(), query_index
         )
 
     def end_pipeline_statistics_query(self):
@@ -432,4 +432,4 @@ struct RenderPassEncoder(Movable, not Deinitable else "Must call end() or abando
 
     def write_timestamp(self, query_set: QuerySet, query_index: UInt32):
         """Wrapper-first overload — accepts RAII QuerySet directly."""
-        self._lib[].render_pass_write_timestamp(self._handle, query_set.handle().raw, query_index)
+        self._lib[].render_pass_write_timestamp(self._handle, query_set.handle(), query_index)

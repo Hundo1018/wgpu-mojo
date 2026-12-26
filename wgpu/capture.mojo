@@ -78,7 +78,7 @@ struct FrameCapture(Movable):
             with AllocGuard[WGPUTexelCopyBufferInfo](1) as dst:
                 dst[] = WGPUTexelCopyBufferInfo(
                     WGPUTexelCopyBufferLayout(0, self._row_pitch, self._height),
-                    self._buffer.handle().raw,
+                    self._buffer.handle(),
                 )
                 with AllocGuard[WGPUExtent3D](1) as size:
                     size[] = WGPUExtent3D(self._width, self._height, 1)

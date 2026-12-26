@@ -27,12 +27,12 @@ def test_capture_clear_color() raises:
         label="capture_target",
     )
     var enc = device.create_command_encoder("clear")
-    var rpass = enc.begin_surface_clear_pass(tex.handle().raw, WGPUColor(1.0, 0.5, 0.0, 1.0), "clear")
+    var rpass = enc.begin_surface_clear_pass(tex.handle(), WGPUColor(1.0, 0.5, 0.0, 1.0), "clear")
     rpass^.end()
     device.queue_submit(enc^.finish())
 
     var cap = FrameCapture(device, w, h)
-    var req = cap.capture(device, tex.handle().raw)
+    var req = cap.capture(device, tex.handle())
     var polls = 0
     while not req.ready():
         polls += 1

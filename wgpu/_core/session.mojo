@@ -138,7 +138,7 @@ struct Session(Movable):
 
     def submit(mut self, var cmd: CommandBuffer):
         """Submit a command buffer to the GPU queue (does not poll)."""
-        var handle = cmd.raw()
+        var handle = cmd.handle()
         self._lib[].queue_submit(self._queue_handle, UInt(1), Pointer(to=handle))
 
     def flush(mut self):

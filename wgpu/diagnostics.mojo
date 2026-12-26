@@ -2,7 +2,6 @@
 Wgpu.diagnostics — Logging and preflight helpers for wgpu-mojo.
 """
 
-from wgpu._backend.wgpu_native.cptr import COpaquePtr
 from wgpu._backend.wgpu_native.loader import WGPULib
 from wgpu._backend.wgpu_native.alloc_guard import untracked
 from wgpu._backend.wgpu_native.loader import _WGPU_NATIVE_VERSION

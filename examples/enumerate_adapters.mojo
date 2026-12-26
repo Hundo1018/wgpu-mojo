@@ -8,10 +8,9 @@ Run from project root:
     pixi run example-enumerate
 """
 
-from wgpu._backend.wgpu_native.cptr import COpaquePtr
 from wgpu._backend.wgpu_native.alloc_guard import raw_alloc
 from wgpu._backend.wgpu_native.loader import WGPULib
-from wgpu._backend.wgpu_native.types import WGPUAdapterType, WGPUBackendType
+from wgpu._backend.wgpu_native.types import WGPUAdapterHandle, WGPUAdapterType, WGPUBackendType
 from wgpu._backend.wgpu_native.structs import WGPUInstanceDescriptor, WGPUAdapterInfo, WGPUStringView
 
 
@@ -79,7 +78,7 @@ def main() raises:
         return
 
     # Fill adapter list
-    var adapters = raw_alloc[COpaquePtr](Int(count))
+    var adapters = raw_alloc[WGPUAdapterHandle](Int(count))
     _ = lib.enumerate_adapters(inst, None, adapters)
 
     for i in range(count):

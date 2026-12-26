@@ -81,7 +81,7 @@ def _run_and_read(
     var out = device.create_buffer(OUT_SIZE, WGPUBufferUsage.STORAGE | WGPUBufferUsage.COPY_SRC, False, "out")
     var rb = device.create_buffer(OUT_SIZE, WGPUBufferUsage.MAP_READ | WGPUBufferUsage.COPY_DST, False, "rb")
     var bg_entries: List[WGPUBindGroupEntry] = [
-        WGPUBindGroupEntry(None, UInt32(0), out.handle().raw, UInt64(0), WGPU_WHOLE_SIZE, None, None)
+        WGPUBindGroupEntry(None, UInt32(0), out.handle(), UInt64(0), WGPU_WHOLE_SIZE, None, None)
     ]
     var bg = device.create_bind_group(bgl, bg_entries)
 

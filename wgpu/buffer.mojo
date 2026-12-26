@@ -133,7 +133,7 @@ struct Buffer(Movable, Boolable):
         return self._usage
 
     def handle(self) -> BufferHandle:
-        return BufferHandle(self._handle)
+        return self._handle
 
     def __bool__(self) -> Bool:
         return Bool(self._handle)

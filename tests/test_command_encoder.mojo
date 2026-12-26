@@ -19,7 +19,7 @@ def test_create_command_encoder() raises:
     """CommandEncoder creation should return non-null."""
     var device = create_test_device()
     var enc    = device.create_command_encoder("test_enc")
-    var is_valid = Bool(enc.handle().raw)
+    var is_valid = Bool(enc.handle())
     enc^.abandon()  # linear type: must explicitly consume
     assert_true(is_valid)
 
@@ -29,7 +29,7 @@ def test_finish_empty_encoder() raises:
     var device = create_test_device()
     var enc    = device.create_command_encoder()
     var cmd    = enc^.finish()
-    assert_true(cmd.raw() != None)
+    assert_true(cmd.handle())
 
 
 def test_submit_empty_command_buffer() raises:

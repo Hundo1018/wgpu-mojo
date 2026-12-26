@@ -141,5 +141,21 @@ fi
 rm -f "$LIN_LOG"
 echo "OK"
 
+# Two kinds of handle must stay two types: tests/compile_fail/mixed_handles.mojo
+# passes one where the other belongs, twice.
+printf "  %-56s" "compile_fail/mixed_handles (expect 2 errors)"
+MIX_LOG=$(mktemp)
+mojo build -I . tests/compile_fail/mixed_handles.mojo -o /dev/null 2>"$MIX_LOG" || true
+MIX_HITS=$(grep -cE "cannot be converted from '(Buffer|Texture)Handle' to 'TextureViewHandle'" "$MIX_LOG" || true)
+if [ "$MIX_HITS" -ne 2 ]; then
+  echo "FAIL"
+  echo "    expected 2 handle-type errors, got $MIX_HITS:"
+  grep -E "error:" "$MIX_LOG" | head -8 | sed 's/^/    /'
+  rm -f "$MIX_LOG"
+  exit 1
+fi
+rm -f "$MIX_LOG"
+echo "OK"
+
 echo ""
 echo "check-compile: ALL PASSED"

@@ -47,7 +47,7 @@ def test_device_poll() raises:
 def test_queue_available() raises:
     """Queue should be non-null after device creation."""
     var device = create_test_device()
-    assert_true(Bool(device.queue().raw))
+    assert_true(Bool(device.queue()))
 
 
 def test_graphics_debugger_capture() raises:

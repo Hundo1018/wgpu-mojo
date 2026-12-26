@@ -47,7 +47,7 @@ def upload_and_copy(device: Device, n: Int, read_buf_label: String) raises -> Li
         for i in range(n):
             data.unsafe_offset(i)[] = Float32(i)
         device._lib[].queue_write_buffer(
-            device.queue().raw, gpu.handle().raw, UInt64(0), data.unsafe_bitcast[NoneType](), UInt(size)
+            device.queue(), gpu.handle(), UInt64(0), data.unsafe_bitcast[NoneType](), UInt(size)
         )
     var enc = device.create_command_encoder("copy")
     enc.copy_buffer_to_buffer(gpu, UInt64(0), rb_block, UInt64(0), size)

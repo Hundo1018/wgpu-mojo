@@ -72,10 +72,6 @@ struct CommandBuffer(Movable, Boolable):
         return Self(self._lib, self._handle)
 
     def handle(self) -> CommandBufferHandle:
-        return CommandBufferHandle(self._handle)
-
-    def raw(self) -> WGPUCommandBufferHandle:
-        """Return the raw opaque handle (for FFI)."""
         return self._handle
 
     def __bool__(self) -> Bool:
@@ -103,7 +99,7 @@ struct CommandEncoder(Movable, not Deinitable else "Must call finish() or abando
         self._handle = move._handle
 
     def handle(self) -> CommandEncoderHandle:
-        return CommandEncoderHandle(self._handle)
+        return self._handle
 
     # ------------------------------------------------------------------
     # Pass creation
@@ -138,7 +134,7 @@ struct CommandEncoder(Movable, not Deinitable else "Must call finish() or abando
 
         var color_att = WGPURenderPassColorAttachment(
             None,
-            view.handle().raw,
+            view.handle(),
             UInt32(0xFFFFFFFF),
             None,
             UInt32(2),
@@ -178,7 +174,7 @@ struct CommandEncoder(Movable, not Deinitable else "Must call finish() or abando
 
         var color_att = WGPURenderPassColorAttachment(
             None,
-            view.handle().raw,
+            view.handle(),
             UInt32(0xFFFFFFFF),
             None,
             UInt32(2),
@@ -187,7 +183,7 @@ struct CommandEncoder(Movable, not Deinitable else "Must call finish() or abando
         )
         var depth_att = WGPURenderPassDepthStencilAttachment(
             None,
-            depth_view.handle().raw,
+            depth_view.handle(),
             UInt32(2),  # depth load: Clear
             UInt32(1),  # depth store: Store
             depth_clear,
@@ -270,7 +266,7 @@ struct CommandEncoder(Movable, not Deinitable else "Must call finish() or abando
     ):
         """Wrapper-first overload — accepts RAII Buffer directly."""
         self._lib[].command_encoder_copy_buffer_to_buffer(
-            self._handle, src.handle().raw, src_offset, dst.handle().raw, dst_offset, size
+            self._handle, src.handle(), src_offset, dst.handle(), dst_offset, size
         )
 
     def copy_buffer_to_texture(
@@ -305,10 +301,10 @@ struct CommandEncoder(Movable, not Deinitable else "Must call finish() or abando
     ):
         var src_value = WGPUTexelCopyBufferInfo(
             WGPUTexelCopyBufferLayout(src_offset, bytes_per_row, rows_per_image),
-            src.handle().raw,
+            src.handle(),
         )
         var dst_value = WGPUTexelCopyTextureInfo(
-            dst.handle().raw,
+            dst.handle(),
             mip_level,
             origin,
             aspect,
@@ -331,14 +327,14 @@ struct CommandEncoder(Movable, not Deinitable else "Must call finish() or abando
         aspect: UInt32 = 0,
     ):
         var src_value = WGPUTexelCopyTextureInfo(
-            src.handle().raw,
+            src.handle(),
             mip_level,
             origin,
             aspect,
         )
         var dst_value = WGPUTexelCopyBufferInfo(
             WGPUTexelCopyBufferLayout(dst_offset, bytes_per_row, rows_per_image),
-            dst.handle().raw,
+            dst.handle(),
         )
         var size = WGPUExtent3D(width, height, depth_or_array_layers)
         self._lib[].command_encoder_copy_texture_to_buffer(self._handle, Pointer(to=src_value), Pointer(to=dst_value), Pointer(to=size))
@@ -356,7 +352,7 @@ struct CommandEncoder(Movable, not Deinitable else "Must call finish() or abando
 
     def clear_buffer(self, buffer: Buffer, offset: UInt64 = 0, size: UInt64 = 0):
         """Wrapper-first overload — accepts RAII Buffer directly."""
-        self._lib[].command_encoder_clear_buffer(self._handle, buffer.handle().raw, offset, size)
+        self._lib[].command_encoder_clear_buffer(self._handle, buffer.handle(), offset, size)
 
     def clear_texture(
         self,
@@ -376,7 +372,7 @@ struct CommandEncoder(Movable, not Deinitable else "Must call finish() or abando
         var range = WGPUImageSubresourceRange(
             aspect, base_mip_level, mip_level_count, base_array_layer, array_layer_count
         )
-        self._lib[].command_encoder_clear_texture(self._handle, texture.handle().raw, Pointer(to=range))
+        self._lib[].command_encoder_clear_texture(self._handle, texture.handle(), Pointer(to=range))
 
     def resolve_query_set(
         self,
@@ -400,8 +396,8 @@ struct CommandEncoder(Movable, not Deinitable else "Must call finish() or abando
     ):
         """Wrapper-first overload — accepts RAII QuerySet and Buffer directly."""
         self._lib[].command_encoder_resolve_query_set(
-            self._handle, query_set.handle().raw, first_query, query_count,
-            destination.handle().raw, destination_offset
+            self._handle, query_set.handle(), first_query, query_count,
+            destination.handle(), destination_offset
         )
 
     def write_timestamp(self, query_set: WGPUQuerySetHandle, query_index: UInt32):
@@ -409,7 +405,7 @@ struct CommandEncoder(Movable, not Deinitable else "Must call finish() or abando
 
     def write_timestamp(self, query_set: QuerySet, query_index: UInt32):
         """Wrapper-first overload — accepts RAII QuerySet directly."""
-        self._lib[].command_encoder_write_timestamp(self._handle, query_set.handle().raw, query_index)
+        self._lib[].command_encoder_write_timestamp(self._handle, query_set.handle(), query_index)
 
     # ------------------------------------------------------------------
     # Debug groups

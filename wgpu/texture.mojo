@@ -38,7 +38,7 @@ struct TextureView(Movable, Boolable):
         return Self(self._lib, self._handle)
 
     def handle(self) -> TextureViewHandle:
-        return TextureViewHandle(self._handle)
+        return self._handle
 
     def __bool__(self) -> Bool:
         return Bool(self._handle)
@@ -75,7 +75,7 @@ struct Texture(Movable, Boolable):
         return Self(self._lib, self._handle)
 
     def handle(self) -> TextureHandle:
-        return TextureHandle(self._handle)
+        return self._handle
 
     def __bool__(self) -> Bool:
         return Bool(self._handle)

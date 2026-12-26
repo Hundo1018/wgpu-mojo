@@ -26,12 +26,11 @@ Run:
 """
 
 from std.time import perf_counter
-from wgpu._backend.wgpu_native.cptr import COpaquePtr
 from wgpu import (
     Instance,
     WGPUBufferUsage, WGPUShaderStage, WGPU_WHOLE_SIZE,
     WGPUBindGroupLayoutEntry, WGPUBindGroupEntry,
-    WGPUColor, BGL,
+    WGPUColor, BGL, BufferHandle,
 )
 from wgpu.rendercanvas import RenderCanvas
 from std import io
@@ -51,10 +50,10 @@ comptime WIN_H       = 768       # display window height (2× grid)
 # Helpers
 # ---------------------------------------------------------------------------
 
-def buf_entry(binding: UInt32, buf_raw: COpaquePtr) -> WGPUBindGroupEntry:
+def buf_entry(binding: UInt32, buffer: BufferHandle) -> WGPUBindGroupEntry:
     """Build a WGPUBindGroupEntry for a buffer binding (no sampler / tex-view)."""
     return WGPUBindGroupEntry(
-        None, binding, buf_raw, UInt64(0), WGPU_WHOLE_SIZE,
+        None, binding, buffer, UInt64(0), WGPU_WHOLE_SIZE,
         None, None,
     )
 
@@ -181,31 +180,31 @@ def main() raises:
 
     # Compute A→B  (even frames: read A, write B)
     var entries_a2b: List[WGPUBindGroupEntry] = [
-        buf_entry(UInt32(0), buf_a.handle().raw),
-        buf_entry(UInt32(1), buf_b.handle().raw),
-        buf_entry(UInt32(2), params_buf.handle().raw),
+        buf_entry(UInt32(0), buf_a.handle()),
+        buf_entry(UInt32(1), buf_b.handle()),
+        buf_entry(UInt32(2), params_buf.handle()),
     ]
     var bg_c_a2b = device.create_bind_group(bgl_compute, entries_a2b, "bg_c_a2b")
 
     # Compute B→A  (odd frames: read B, write A)
     var entries_b2a: List[WGPUBindGroupEntry] = [
-        buf_entry(UInt32(0), buf_b.handle().raw),
-        buf_entry(UInt32(1), buf_a.handle().raw),
-        buf_entry(UInt32(2), params_buf.handle().raw),
+        buf_entry(UInt32(0), buf_b.handle()),
+        buf_entry(UInt32(1), buf_a.handle()),
+        buf_entry(UInt32(2), params_buf.handle()),
     ]
     var bg_c_b2a = device.create_bind_group(bgl_compute, entries_b2a, "bg_c_b2a")
 
     # Render B  (display buf_b — output of A→B compute)
     var entries_r_b: List[WGPUBindGroupEntry] = [
-        buf_entry(UInt32(0), buf_b.handle().raw),
-        buf_entry(UInt32(1), params_buf.handle().raw),
+        buf_entry(UInt32(0), buf_b.handle()),
+        buf_entry(UInt32(1), params_buf.handle()),
     ]
     var bg_r_b = device.create_bind_group(bgl_render, entries_r_b, "bg_r_b")
 
     # Render A  (display buf_a — output of B→A compute)
     var entries_r_a: List[WGPUBindGroupEntry] = [
-        buf_entry(UInt32(0), buf_a.handle().raw),
-        buf_entry(UInt32(1), params_buf.handle().raw),
+        buf_entry(UInt32(0), buf_a.handle()),
+        buf_entry(UInt32(1), params_buf.handle()),
     ]
     var bg_r_a = device.create_bind_group(bgl_render, entries_r_a, "bg_r_a")
 
@@ -278,7 +277,7 @@ def main() raises:
     #
     # buf_a and buf_b are not referenced directly inside the render loop
     # (their handles live inside the bind groups).  Without these pins,
-    # Mojo's ASAP drop would release them after the last `handle().raw`
+    # Mojo's ASAP drop would release them after the last `handle()`
     # call above, causing a wgpu validation error during bind-group creation.
     # Placing the `^` consume here makes the render loop part of their
     # required lifetime.

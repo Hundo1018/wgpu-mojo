@@ -103,9 +103,9 @@ def test_vec_add_compute() raises:
     device.queue_write_data(buf_b, UInt64(0), b_data)
 
     var bg_entries = List[WGPUBindGroupEntry]()
-    bg_entries.append(WGPUBindGroupEntry(None, UInt32(0), buf_a.handle().raw, UInt64(0), WGPU_WHOLE_SIZE, None, None))
-    bg_entries.append(WGPUBindGroupEntry(None, UInt32(1), buf_b.handle().raw, UInt64(0), WGPU_WHOLE_SIZE, None, None))
-    bg_entries.append(WGPUBindGroupEntry(None, UInt32(2), buf_c.handle().raw, UInt64(0), WGPU_WHOLE_SIZE, None, None))
+    bg_entries.append(WGPUBindGroupEntry(None, UInt32(0), buf_a.handle(), UInt64(0), WGPU_WHOLE_SIZE, None, None))
+    bg_entries.append(WGPUBindGroupEntry(None, UInt32(1), buf_b.handle(), UInt64(0), WGPU_WHOLE_SIZE, None, None))
+    bg_entries.append(WGPUBindGroupEntry(None, UInt32(2), buf_c.handle(), UInt64(0), WGPU_WHOLE_SIZE, None, None))
     var bg = device.create_bind_group(bgl, bg_entries)
     # Required: removing these pins reproducibly crashes in device_create_bind_group
     # due to Mojo ASAP lifetime + raw handles embedded in entry structs.

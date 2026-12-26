@@ -180,10 +180,10 @@ def render_scene(mut device: Device, name: String, shade_wgsl: String) raises:
         bgl,
         [
             WGPUBindGroupEntry(
-                None, UInt32(0), out_buf.handle().raw,
+                None, UInt32(0), out_buf.handle(),
                 UInt64(0), WGPU_WHOLE_SIZE, None, None),
             WGPUBindGroupEntry(
-                None, UInt32(1), params.handle().raw,
+                None, UInt32(1), params.handle(),
                 UInt64(0), WGPU_WHOLE_SIZE, None, None),
         ],
         name + "_bg",

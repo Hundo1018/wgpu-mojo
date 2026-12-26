@@ -40,7 +40,7 @@ struct ComputePassEncoder(Movable, not Deinitable else "Must call end() or aband
 
     def set_pipeline(self, pipeline: ComputePipeline):
         """Wrapper-first overload — accepts RAII ComputePipeline directly."""
-        self._lib[].compute_pass_set_pipeline(self._handle, pipeline.handle().raw)
+        self._lib[].compute_pass_set_pipeline(self._handle, pipeline.handle())
 
     def set_bind_group(self, index: UInt32, bind_group: WGPUBindGroupHandle):
         self._lib[].compute_pass_set_bind_group(
@@ -50,7 +50,7 @@ struct ComputePassEncoder(Movable, not Deinitable else "Must call end() or aband
     def set_bind_group(self, index: UInt32, bind_group: BindGroup):
         """Wrapper-first overload — accepts RAII BindGroup directly."""
         self._lib[].compute_pass_set_bind_group(
-            self._handle, index, bind_group.handle().raw, None, UInt(0)
+            self._handle, index, bind_group.handle(), None, UInt(0)
         )
 
     def set_bind_group_with_offsets(
@@ -74,7 +74,7 @@ struct ComputePassEncoder(Movable, not Deinitable else "Must call end() or aband
         """Wrapper-first overload — accepts RAII BindGroup directly."""
         var ptr = rebind[Pointer[UInt32, MutUnsafeUntrackedOrigin]](offsets.unsafe_ptr())
         self._lib[].compute_pass_set_bind_group(
-            self._handle, index, bind_group.handle().raw,
+            self._handle, index, bind_group.handle(),
             ptr.unsafe_bitcast[NoneType](), UInt(len(offsets))
         )
 
@@ -93,7 +93,7 @@ struct ComputePassEncoder(Movable, not Deinitable else "Must call end() or aband
     ):
         """Wrapper-first overload — accepts RAII Buffer directly."""
         self._lib[].compute_pass_dispatch_workgroups_indirect(
-            self._handle, indirect_buffer.handle().raw, indirect_offset
+            self._handle, indirect_buffer.handle(), indirect_offset
         )
 
     def end(deinit self):
@@ -106,7 +106,7 @@ struct ComputePassEncoder(Movable, not Deinitable else "Must call end() or aband
         self._lib[].compute_pass_release(self._handle)
 
     def handle(self) -> ComputePassEncoderHandle:
-        return ComputePassEncoderHandle(self._handle)
+        return self._handle
 
     # ------------------------------------------------------------------
     # Debug groups
@@ -141,7 +141,7 @@ struct ComputePassEncoder(Movable, not Deinitable else "Must call end() or aband
     def begin_pipeline_statistics_query(self, query_set: QuerySet, query_index: UInt32):
         """Wrapper-first overload — accepts RAII QuerySet directly."""
         self._lib[].compute_pass_begin_pipeline_statistics_query(
-            self._handle, query_set.handle().raw, query_index
+            self._handle, query_set.handle(), query_index
         )
 
     def end_pipeline_statistics_query(self):
@@ -152,4 +152,4 @@ struct ComputePassEncoder(Movable, not Deinitable else "Must call end() or aband
 
     def write_timestamp(self, query_set: QuerySet, query_index: UInt32):
         """Wrapper-first overload — accepts RAII QuerySet directly."""
-        self._lib[].compute_pass_write_timestamp(self._handle, query_set.handle().raw, query_index)
+        self._lib[].compute_pass_write_timestamp(self._handle, query_set.handle(), query_index)

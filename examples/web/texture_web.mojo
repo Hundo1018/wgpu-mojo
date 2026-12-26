@@ -136,8 +136,8 @@ struct WebTexture(Movable):
         var bgl_entries: List[WGPUBindGroupLayoutEntry] = [layout_entry(0, False), layout_entry(1, True)]
         var bgl = device.create_bind_group_layout(bgl_entries)
         var bg_entries: List[WGPUBindGroupEntry] = [
-            WGPUBindGroupEntry(None, UInt32(0), None, UInt64(0), UInt64(0), None, view.handle().raw),
-            WGPUBindGroupEntry(None, UInt32(1), None, UInt64(0), UInt64(0), sampler.handle().raw, None),
+            WGPUBindGroupEntry(None, UInt32(0), None, UInt64(0), UInt64(0), None, view.handle()),
+            WGPUBindGroupEntry(None, UInt32(1), None, UInt64(0), UInt64(0), sampler.handle(), None),
         ]
         var bg = device.create_bind_group(bgl, bg_entries)
         var pl = device.create_pipeline_layout(bgl, "texture_pl")
@@ -158,7 +158,7 @@ struct WebTexture(Movable):
         device.queue_submit(enc^.finish())
 
         self.capture = FrameCapture(device, W, H)
-        self.req = self.capture.value().capture(device, target.handle().raw)
+        self.req = self.capture.value().capture(device, target.handle())
         self.target = target^
         _ = pipeline^
         _ = bg^

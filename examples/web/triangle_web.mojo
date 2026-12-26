@@ -72,7 +72,7 @@ struct WebTriangle(Movable):
             return 0
         if not self.app:
             self.surface.configure(
-                self.boot.adapter().handle(), self.boot.device().handle().raw,
+                self.boot.adapter().handle(), self.boot.device().handle(),
                 self.width, self.height,
             )
             self.app = TriangleApp(self.boot.device(), self.surface.format())
@@ -89,7 +89,7 @@ struct WebTriangle(Movable):
         if tex.is_renderable():
             self.app.value().render(self.boot.device(), tex.texture)
             if self.want_capture and not self.capture_req:
-                var target = self.capture_target.value().handle().raw
+                var target = self.capture_target.value().handle()
                 self.app.value().render(self.boot.device(), target)
                 self.capture_req = self.capture.value().capture(self.boot.device(), target)
                 self.want_capture = False

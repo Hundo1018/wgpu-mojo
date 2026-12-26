@@ -66,7 +66,7 @@ struct RenderBundle(Movable, Boolable):
         return Self(self._lib, self._handle)
 
     def handle(self) -> RenderBundleHandle:
-        return RenderBundleHandle(self._handle)
+        return self._handle
 
     def __bool__(self) -> Bool:
         return Bool(self._handle)
@@ -118,7 +118,7 @@ struct RenderBundleEncoder(Movable, not Deinitable else "Must call finish() or a
         self._lib[].render_bundle_encoder_set_pipeline(self._handle, pipeline)
 
     def set_pipeline(self, pipeline: RenderPipeline):
-        self._lib[].render_bundle_encoder_set_pipeline(self._handle, pipeline.handle().raw)
+        self._lib[].render_bundle_encoder_set_pipeline(self._handle, pipeline.handle())
 
     def set_bind_group(self, index: UInt32, bind_group: WGPUBindGroupHandle):
         self._lib[].render_bundle_encoder_set_bind_group(
@@ -127,7 +127,7 @@ struct RenderBundleEncoder(Movable, not Deinitable else "Must call finish() or a
 
     def set_bind_group(self, index: UInt32, bind_group: BindGroup):
         self._lib[].render_bundle_encoder_set_bind_group(
-            self._handle, index, bind_group.handle().raw, UInt(0), None
+            self._handle, index, bind_group.handle(), UInt(0), None
         )
 
     def set_vertex_buffer(
@@ -149,7 +149,7 @@ struct RenderBundleEncoder(Movable, not Deinitable else "Must call finish() or a
         size: UInt64 = UInt64.max,
     ):
         self._lib[].render_bundle_encoder_set_vertex_buffer(
-            self._handle, slot, buffer.handle().raw, offset, size
+            self._handle, slot, buffer.handle(), offset, size
         )
 
     def set_index_buffer(
@@ -171,7 +171,7 @@ struct RenderBundleEncoder(Movable, not Deinitable else "Must call finish() or a
         size: UInt64 = UInt64.max,
     ):
         self._lib[].render_bundle_encoder_set_index_buffer(
-            self._handle, buffer.handle().raw, format, offset, size
+            self._handle, buffer.handle(), format, offset, size
         )
 
     # ------------------------------------------------------------------
@@ -206,7 +206,7 @@ struct RenderBundleEncoder(Movable, not Deinitable else "Must call finish() or a
 
     def draw_indirect(self, buffer: Buffer, offset: UInt64):
         self._lib[].render_bundle_encoder_draw_indirect(
-            self._handle, buffer.handle().raw, offset
+            self._handle, buffer.handle(), offset
         )
 
     def draw_indexed_indirect(self, buffer: WGPUBufferHandle, offset: UInt64):
@@ -216,7 +216,7 @@ struct RenderBundleEncoder(Movable, not Deinitable else "Must call finish() or a
 
     def draw_indexed_indirect(self, buffer: Buffer, offset: UInt64):
         self._lib[].render_bundle_encoder_draw_indexed_indirect(
-            self._handle, buffer.handle().raw, offset
+            self._handle, buffer.handle(), offset
         )
 
     # ------------------------------------------------------------------
@@ -251,4 +251,4 @@ struct RenderBundleEncoder(Movable, not Deinitable else "Must call finish() or a
     # ------------------------------------------------------------------
 
     def handle(self) -> RenderBundleEncoderHandle:
-        return RenderBundleEncoderHandle(self._handle)
+        return self._handle

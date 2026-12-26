@@ -3,35 +3,61 @@ wgpu._backend.wgpu_native.types — Low-level C type aliases, enum constants, an
 mirroring webgpu.h for the wgpu-native v27 API.
 """
 
-from wgpu._backend.wgpu_native.cptr import COpaquePtr
 
 
 # ---------------------------------------------------------------------------
 # Opaque handle types (all wgpu objects are pointer-sized)
 # ---------------------------------------------------------------------------
-comptime WGPUAdapterHandle = COpaquePtr
-comptime WGPUBindGroupHandle = COpaquePtr
-comptime WGPUBindGroupLayoutHandle = COpaquePtr
-comptime WGPUBufferHandle = COpaquePtr
-comptime WGPUCommandBufferHandle = COpaquePtr
-comptime WGPUCommandEncoderHandle = COpaquePtr
-comptime WGPUComputePassEncoderHandle = COpaquePtr
-comptime WGPUComputePipelineHandle = COpaquePtr
-comptime WGPUDeviceHandle = COpaquePtr
-comptime WGPUExternalTextureHandle = COpaquePtr
-comptime WGPUInstanceHandle = COpaquePtr
-comptime WGPUPipelineLayoutHandle = COpaquePtr
-comptime WGPUQuerySetHandle = COpaquePtr
-comptime WGPUQueueHandle = COpaquePtr
-comptime WGPURenderBundleHandle = COpaquePtr
-comptime WGPURenderBundleEncoderHandle = COpaquePtr
-comptime WGPURenderPassEncoderHandle = COpaquePtr
-comptime WGPURenderPipelineHandle = COpaquePtr
-comptime WGPUSamplerHandle = COpaquePtr
-comptime WGPUShaderModuleHandle = COpaquePtr
-comptime WGPUSurfaceHandle = COpaquePtr
-comptime WGPUTextureHandle = COpaquePtr
-comptime WGPUTextureViewHandle = COpaquePtr
+from wgpu._backend.wgpu_native.handles import (
+    AdapterHandle,
+    BindGroupHandle,
+    BindGroupLayoutHandle,
+    BufferHandle,
+    CommandBufferHandle,
+    CommandEncoderHandle,
+    ComputePassEncoderHandle,
+    ComputePipelineHandle,
+    DeviceHandle,
+    ExternalTextureHandle,
+    InstanceHandle,
+    PipelineLayoutHandle,
+    QuerySetHandle,
+    QueueHandle,
+    RenderBundleHandle,
+    RenderBundleEncoderHandle,
+    RenderPassEncoderHandle,
+    RenderPipelineHandle,
+    SamplerHandle,
+    ShaderModuleHandle,
+    SurfaceHandle,
+    TextureHandle,
+    TextureViewHandle,
+)
+
+# The C names of the handle types.
+comptime WGPUAdapterHandle = AdapterHandle
+comptime WGPUBindGroupHandle = BindGroupHandle
+comptime WGPUBindGroupLayoutHandle = BindGroupLayoutHandle
+comptime WGPUBufferHandle = BufferHandle
+comptime WGPUCommandBufferHandle = CommandBufferHandle
+comptime WGPUCommandEncoderHandle = CommandEncoderHandle
+comptime WGPUComputePassEncoderHandle = ComputePassEncoderHandle
+comptime WGPUComputePipelineHandle = ComputePipelineHandle
+comptime WGPUDeviceHandle = DeviceHandle
+comptime WGPUExternalTextureHandle = ExternalTextureHandle
+comptime WGPUInstanceHandle = InstanceHandle
+comptime WGPUPipelineLayoutHandle = PipelineLayoutHandle
+comptime WGPUQuerySetHandle = QuerySetHandle
+comptime WGPUQueueHandle = QueueHandle
+comptime WGPURenderBundleHandle = RenderBundleHandle
+comptime WGPURenderBundleEncoderHandle = RenderBundleEncoderHandle
+comptime WGPURenderPassEncoderHandle = RenderPassEncoderHandle
+comptime WGPURenderPipelineHandle = RenderPipelineHandle
+comptime WGPUSamplerHandle = SamplerHandle
+comptime WGPUShaderModuleHandle = ShaderModuleHandle
+comptime WGPUSurfaceHandle = SurfaceHandle
+comptime WGPUTextureHandle = TextureHandle
+comptime WGPUTextureViewHandle = TextureViewHandle
 
 # WGPUBool is uint32_t in C
 comptime WGPUBool = UInt32

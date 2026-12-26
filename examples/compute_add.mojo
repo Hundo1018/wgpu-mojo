@@ -122,11 +122,11 @@ def main() raises:
     # ----------------------------------------------------------------
     var bg_entries: List[WGPUBindGroupEntry] = [
         WGPUBindGroupEntry(
-            None, UInt32(0), buf_a.handle().raw, UInt64(0), WGPU_WHOLE_SIZE, None, None),
+            None, UInt32(0), buf_a.handle(), UInt64(0), WGPU_WHOLE_SIZE, None, None),
         WGPUBindGroupEntry(
-            None, UInt32(1), buf_b.handle().raw, UInt64(0), WGPU_WHOLE_SIZE, None, None),
+            None, UInt32(1), buf_b.handle(), UInt64(0), WGPU_WHOLE_SIZE, None, None),
         WGPUBindGroupEntry(
-            None, UInt32(2), buf_c.handle().raw, UInt64(0), WGPU_WHOLE_SIZE, None, None),
+            None, UInt32(2), buf_c.handle(), UInt64(0), WGPU_WHOLE_SIZE, None, None),
     ]
     var bg = device.create_bind_group(bgl, bg_entries)
 

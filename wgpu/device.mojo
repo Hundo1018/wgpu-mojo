@@ -18,7 +18,7 @@ from wgpu._backend.wgpu_native.types import (
     WGPURenderBundleEncoderHandle,
     WGPUBufferUsage, WGPUTextureUsage, WGPUShaderStage,
 )
-from wgpu._backend.wgpu_native.handles import DeviceHandle, QueueHandle, InstanceHandle as InstanceHandleNewtype
+from wgpu._backend.wgpu_native.handles import DeviceHandle, QueueHandle, InstanceHandle 
 from wgpu._backend.wgpu_native.structs import (
     WGPUStringView, WGPUExtent3D, WGPULimits, WGPUSupportedFeatures,
     wgpu_limits_default,
@@ -237,7 +237,7 @@ struct Device(Movable, Boolable):
 
     def create_texture_view(self, texture: Texture) -> TextureView:
         """Wrapper-first overload — accepts RAII Texture directly."""
-        return self.create_texture_view(texture.handle().raw)
+        return self.create_texture_view(texture.handle())
 
     def create_sampler(
         self,
@@ -403,7 +403,7 @@ struct Device(Movable, Boolable):
         var desc = WGPUBindGroupDescriptor(
             None,
             label_sv,
-            layout.handle().raw,
+            layout.handle(),
             UInt(len(entries)),
             untracked(entries.unsafe_ptr()[]) if len(entries) > 0 else CPtr[WGPUBindGroupEntry](None),
         )
@@ -442,7 +442,7 @@ struct Device(Movable, Boolable):
         Borrowing `bgl` keeps the BindGroupLayout alive for the FFI call,
         eliminating the need for a manual `_ = bgl^` pin.
         """
-        var handles: List[WGPUBindGroupLayoutHandle] = [bgl.handle().raw]
+        var handles: List[WGPUBindGroupLayoutHandle] = [bgl.handle()]
         return self.create_pipeline_layout(handles, label, immediate_size)
 
     def create_compute_pipeline(
@@ -469,13 +469,13 @@ struct Device(Movable, Boolable):
         var entry_sv = str_to_sv(entry_point)
         var cs = WGPUComputeState(
             None,
-            shader.handle().raw,
+            shader.handle(),
             entry_sv,
             UInt(0),
             None,
         )
         var desc = WGPUComputePipelineDescriptor(
-            None, label_sv, layout.handle().raw, cs,
+            None, label_sv, layout.handle(), cs,
         )
         return self.create_compute_pipeline(desc)
 
@@ -526,7 +526,7 @@ struct Device(Movable, Boolable):
         var fs_sv = str_to_sv(fs_entry_point)
 
         var vertex_state = WGPUVertexState(
-            None, shader.handle().raw, vs_sv,
+            None, shader.handle(), vs_sv,
             UInt(0), None,
             UInt(0), None,
         )
@@ -536,7 +536,7 @@ struct Device(Movable, Boolable):
             UInt64(0xF),  # ColorWriteMask.All
         )
         var fragment = WGPUFragmentState(
-            None, shader.handle().raw, fs_sv,
+            None, shader.handle(), fs_sv,
             UInt(0), None,
             UInt(1), untracked(target),
         )
@@ -555,7 +555,7 @@ struct Device(Movable, Boolable):
             Int32(0), Float32(0.0), Float32(0.0),
         )
         var desc = WGPURenderPipelineDescriptor(
-            None, label_sv, layout.handle().raw,
+            None, label_sv, layout.handle(),
             vertex_state, primitive,
             untracked(depth) if depth_format != 0 else CPtr[WGPUDepthStencilState](None),
             multisample, untracked(fragment),
@@ -628,7 +628,7 @@ struct Device(Movable, Boolable):
         Borrowing `cmd` keeps it alive for the FFI call. After submit
         returns, the CommandBuffer destructor calls wgpuCommandBufferRelease.
         """
-        var handle = cmd.raw()
+        var handle = cmd.handle()
         self._lib[].queue_submit(self._queue, UInt(1), Pointer(to=handle))
 
     def queue_timestamp_period(self) -> Float32:
@@ -651,7 +651,7 @@ struct Device(Movable, Boolable):
         var byte_count = UInt(len(data)) * UInt(size_of[T]())
         self._lib[].queue_write_buffer(
             self._queue,
-            buffer.handle().raw,
+            buffer.handle(),
             offset,
             data.unsafe_ptr().unsafe_bitcast[NoneType](),
             byte_count,
@@ -677,7 +677,7 @@ struct Device(Movable, Boolable):
         )
 
         var dst = WGPUTexelCopyTextureInfo(
-            texture.handle().raw,
+            texture.handle(),
             mip_level,
             origin,
             aspect,
@@ -743,10 +743,10 @@ struct Device(Movable, Boolable):
         return self._lib
 
     def handle(self) -> DeviceHandle:
-        return DeviceHandle(self._handle)
+        return self._handle
 
     def queue(self) -> QueueHandle:
-        return QueueHandle(self._queue)
+        return self._queue
 
-    def instance(self) -> InstanceHandleNewtype:
-        return InstanceHandleNewtype(self._instance)
+    def instance(self) -> InstanceHandle:
+        return self._instance

@@ -124,7 +124,7 @@ def main() raises:
         bgl,
         [
             WGPUBindGroupEntry(
-                None, UInt32(0), uniforms.handle().raw,
+                None, UInt32(0), uniforms.handle(),
                 UInt64(0), WGPU_WHOLE_SIZE, None, None,
             )
         ],
