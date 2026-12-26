@@ -186,7 +186,7 @@ struct Adapter(Movable):
         _ = label_sv
         _ = label
         return DeviceRequest(
-            self._owner, Pending[_DeviceResult](self._lib, self._inst, None, slot)
+            self._owner, Pending[_DeviceResult](self._lib, self._inst, None, slot^)
         )
 
     def create_surface_wayland(

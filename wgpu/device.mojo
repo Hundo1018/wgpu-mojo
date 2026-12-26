@@ -83,24 +83,16 @@ struct ErrorScopeRequest(Movable):
 
     def take(self) raises -> String:
         """The captured error message, or "" when the scope caught nothing.
-        Raises if still pending or if the pop failed. Call once: the message
-        copy is freed here."""
+        Raises if still pending or if the pop failed."""
         var r = self._req.result()
-        var n = Int(r.message_len)
         if r.status != UInt32(1):  # WGPUPopErrorScopeStatus.Success == 1
-            if case .some(data) = r.message_data:
-                data.unsafe_bitcast[UInt8]().unsafe_free()
             raise Error("pop_error_scope failed, status=" + String(r.status))
-        # The callback copied the message (wgpu's view dies when the callback
-        # returns); the copy is ours to free. None: nothing was captured.
-        guard case .some(data) = r.message_data else:
-            return String("")
-        var p = data.unsafe_bitcast[UInt8]()
-        var out = String(StringSpan(unsafe_from_utf8=Span(unsafe_ptr=p, length=n)))
-        p.unsafe_free()
         if r.type == WGPUErrorType.NoError:
             return String("")
-        return out
+        guard case .some(data) = r.message_data else:  # an error with an empty message
+            return String("")
+        # The slot owns the callback's copy of the message; this one is the caller's.
+        return String(StringSpan(unsafe_from_utf8=Span(unsafe_ptr=data.unsafe_bitcast[UInt8](), length=Int(r.message_len))))
 
 
 struct WorkDoneRequest(Movable):
@@ -807,14 +799,14 @@ struct Device(Movable, Boolable):
         """Pop the top error scope without blocking; see `pop_error_scope`."""
         var slot = self._lib[].device_pop_error_scope_start(self._handle)
         return ErrorScopeRequest(
-            Pending[_PopErrorResult](self._lib, self._instance, self._handle, slot)
+            Pending[_PopErrorResult](self._lib, self._instance, self._handle, slot^)
         )
 
     def on_submitted_work_done_async(self) -> WorkDoneRequest:
         """Completes once all work submitted so far has finished on the GPU."""
         var slot = self._lib[].queue_on_submitted_work_done_start(self._queue)
         return WorkDoneRequest(
-            Pending[_WorkDoneResult](self._lib, self._instance, self._handle, slot)
+            Pending[_WorkDoneResult](self._lib, self._instance, self._handle, slot^)
         )
 
     # ------------------------------------------------------------------

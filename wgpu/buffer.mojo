@@ -152,7 +152,7 @@ struct Buffer(Movable, Boolable):
         var byte_size = UInt(size) if size != WGPU_WHOLE_SIZE else UInt(self._size - offset)
         var slot = self._lib[].buffer_map_start(self._handle, mode.value, UInt(offset), byte_size)
         return MapRequest(
-            Pending[_MapResult](self._lib, self._instance, self._device, slot),
+            Pending[_MapResult](self._lib, self._instance, self._device, slot^),
             self._lib, self._handle, mode.value, UInt(offset), byte_size,
         )
 

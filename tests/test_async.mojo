@@ -134,6 +134,21 @@ def test_error_scope_async_matches_blocking() raises:
     _ = device^
 
 
+def test_requests_dropped_before_their_callback() raises:
+    """Dropping a request does not cancel it: its callback still fires at the
+    next poll, into memory that must still be there (#40)."""
+    var device = async_device()
+    for _ in range(200):
+        var buf = device.create_buffer(64, WGPUBufferUsage.MAP_READ | WGPUBufferUsage.COPY_DST, False, "dropped")
+        _ = buf.map_async(WGPUMapMode.READ)
+        _ = device.on_submitted_work_done_async()
+        device.push_error_scope()
+        invalid_buffer(device)
+        _ = device.pop_error_scope_async()  # its message is a heap copy
+        _ = device.poll(True)
+    _ = device^
+
+
 def main() raises:
     test_adapter_and_device_async()
     print("  PASS: adapter + device through ready()")
@@ -143,4 +158,6 @@ def main() raises:
     print("  PASS: on_submitted_work_done_async")
     test_error_scope_async_matches_blocking()
     print("  PASS: pop_error_scope_async == pop_error_scope")
+    test_requests_dropped_before_their_callback()
+    print("  PASS: requests dropped before their callback")
     print("test_async: ALL PASSED")

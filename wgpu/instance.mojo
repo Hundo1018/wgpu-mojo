@@ -98,7 +98,7 @@ struct Instance(Movable):
             self._owner[].handle(), None
         )
         return AdapterRequest(
-            self._owner, Pending[_AdapterResult](lib, self._owner[].handle(), None, slot)
+            self._owner, Pending[_AdapterResult](lib, self._owner[].handle(), None, slot^)
         )
 
     def request_adapter(self, index: Int = 0) raises -> Adapter:

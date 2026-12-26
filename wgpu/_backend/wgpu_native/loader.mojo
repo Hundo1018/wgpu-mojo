@@ -25,7 +25,7 @@ from wgpu._backend.wgpu_native.target import (
     _WGPU_LINK, _WGPU_TARGET, WGPU_LINK_STATIC, WGPU_TARGET_WEB, native_only,
 )
 from wgpu._backend.wgpu_native.callbacks import (
-    CallbackResult, _AdapterResult, _DeviceResult, _MapResult, _WorkDoneResult, _PopErrorResult,
+    CallbackResult, CallbackSlot, _AdapterResult, _DeviceResult, _MapResult, _WorkDoneResult, _PopErrorResult,
     request_adapter_callback, request_device_callback, buffer_map_callback,
     queue_work_done_callback, pop_error_scope_callback,
 )
@@ -334,10 +334,9 @@ struct WGPULib(Movable):
     # ------------------------------------------------------------------
     # Non-blocking requests
     #
-    # Each *_start fires a request and returns the heap slot its callback
-    # writes into (status 0 until then). The slot must stay allocated until
-    # done() — the callback writes into it whenever it fires — so whoever holds
-    # it frees it only after that. `pump` lets callbacks run without blocking;
+    # Each *_start fires a request and returns the slot its callback writes
+    # into (status 0 until then). `CallbackSlot` keeps the memory until both
+    # its holder and the callback are finished with it. `pump` lets callbacks run without blocking;
     # `wait_for` blocks (native only: a browser's main thread cannot block,
     # and its callbacks only run once control returns to the event loop).
     # ------------------------------------------------------------------
@@ -355,7 +354,7 @@ struct WGPULib(Movable):
 
     def wait_for[R: CallbackResult](
         self,
-        slot: Pointer[R, MutUnsafeUntrackedOrigin],
+        slot: CallbackSlot[R],
         instance: WGPUInstanceHandle,
         device: WGPUDeviceHandle,
     ) raises:
@@ -366,7 +365,7 @@ struct WGPULib(Movable):
         # A blocking poll returns once the queue is idle, by which point the
         # callback has fired; the bound only turns a lost callback into an error.
         for _ in range(10_000):
-            if slot[].done():
+            if slot.done():
                 return
             self.pump(instance, device, True)
         raise Error("wgpu request never completed (callback did not fire)")
@@ -375,20 +374,19 @@ struct WGPULib(Movable):
         self,
         instance: WGPUInstanceHandle,
         options: CPtr[WGPURequestAdapterOptions],
-    ) -> Pointer[_AdapterResult, MutUnsafeUntrackedOrigin]:
-        var slot = raw_alloc[_AdapterResult](1)
-        slot[] = _AdapterResult.pending()
+    ) -> CallbackSlot[_AdapterResult]:
+        var slot = CallbackSlot[_AdapterResult]()
         var cb_info = WGPURequestAdapterCallbackInfo(
             None,
             WGPUCallbackMode.AllowSpontaneous,
             request_adapter_callback(),
-            slot.unsafe_bitcast[NoneType](),
-            None,
+            slot.userdata1(),
+            slot.userdata2(),
         )
         _ = self._wgpu.call["wgpuInstanceRequestAdapter", WGPUFuture](
             instance, options, cb_info
         )
-        return slot
+        return slot^
 
     def instance_request_adapter_sync(
         self,
@@ -398,9 +396,7 @@ struct WGPULib(Movable):
         """Request an adapter and block until it arrives."""
         var slot = self.instance_request_adapter_start(instance, options)
         self.wait_for(slot, instance, None)
-        var r = slot[]
-        slot.unsafe_free()
-        return r
+        return slot.result()
 
     def instance_process_events(self, instance: WGPUInstanceHandle):
         self._wgpu.call["wgpuInstanceProcessEvents"](instance)
@@ -433,28 +429,25 @@ struct WGPULib(Movable):
         """Request a device and block until it arrives."""
         var slot = self.adapter_request_device_start(adapter, desc)
         self.wait_for(slot, instance, None)
-        var r = slot[]
-        slot.unsafe_free()
-        return r
+        return slot.result()
 
     def adapter_request_device_start(
         self,
         adapter: WGPUAdapterHandle,
         desc: CPtr[WGPUDeviceDescriptor],
-    ) -> Pointer[_DeviceResult, MutUnsafeUntrackedOrigin]:
-        var slot = raw_alloc[_DeviceResult](1)
-        slot[] = _DeviceResult.pending()
+    ) -> CallbackSlot[_DeviceResult]:
+        var slot = CallbackSlot[_DeviceResult]()
         var cb_info = WGPURequestDeviceCallbackInfo(
             None,
             WGPUCallbackMode.AllowSpontaneous,
             request_device_callback(),
-            slot.unsafe_bitcast[NoneType](),
-            None,
+            slot.userdata1(),
+            slot.userdata2(),
         )
         _ = self._wgpu.call["wgpuAdapterRequestDevice", WGPUFuture](
             adapter, desc, cb_info
         )
-        return slot
+        return slot^
 
     def adapter_get_info(
         self,
@@ -657,9 +650,7 @@ struct WGPULib(Movable):
         """Map a buffer and block until mapping is complete. Returns status."""
         var slot = self.buffer_map_start(buffer, mode, offset, size)
         self.wait_for(slot, instance, device)
-        var status = slot[].status
-        slot.unsafe_free()
-        return status
+        return slot.result().status
 
     def buffer_map_start(
         self,
@@ -667,20 +658,19 @@ struct WGPULib(Movable):
         mode: UInt64,
         offset: UInt,
         size: UInt,
-    ) -> Pointer[_MapResult, MutUnsafeUntrackedOrigin]:
-        var slot = raw_alloc[_MapResult](1)
-        slot[] = _MapResult.pending()
+    ) -> CallbackSlot[_MapResult]:
+        var slot = CallbackSlot[_MapResult]()
         var cb_info = WGPUBufferMapCallbackInfo(
             None,
             WGPUCallbackMode.AllowSpontaneous,
             buffer_map_callback(),
-            slot.unsafe_bitcast[NoneType](),
-            None,
+            slot.userdata1(),
+            slot.userdata2(),
         )
         _ = self._wgpu.call["wgpuBufferMapAsync", WGPUFuture](
             buffer, mode, offset, size, cb_info
         )
-        return slot
+        return slot^
 
     def buffer_get_mapped_range(
         self,
@@ -1248,20 +1238,19 @@ struct WGPULib(Movable):
 
     def device_pop_error_scope_start(
         self, device: WGPUDeviceHandle
-    ) -> Pointer[_PopErrorResult, MutUnsafeUntrackedOrigin]:
-        var slot = raw_alloc[_PopErrorResult](1)
-        slot[] = _PopErrorResult.pending()
+    ) -> CallbackSlot[_PopErrorResult]:
+        var slot = CallbackSlot[_PopErrorResult]()
         self.device_pop_error_scope(
             device,
             WGPUPopErrorScopeCallbackInfo(
                 None,
                 WGPUCallbackMode.AllowSpontaneous,
                 pop_error_scope_callback(),
-                slot.unsafe_bitcast[NoneType](),
-                None,
+                slot.userdata1(),
+                slot.userdata2(),
             ),
         )
-        return slot
+        return slot^
 
     def device_create_render_bundle_encoder(
         self,
@@ -1407,32 +1396,24 @@ struct WGPULib(Movable):
         device: WGPUDeviceHandle,
         queue: WGPUQueueHandle,
     ) raises -> UInt32:
-        """Block until submitted queue work is done. Returns status.
-
-        The slot is freed only once the callback has fired: freeing it after a
-        non-blocking pump (what this once did) let the callback write into
-        freed memory.
-        """
+        """Block until submitted queue work is done. Returns status."""
         var slot = self.queue_on_submitted_work_done_start(queue)
         self.wait_for(slot, instance, device)
-        var status = slot[].status
-        slot.unsafe_free()
-        return status
+        return slot.result().status
 
     def queue_on_submitted_work_done_start(
         self, queue: WGPUQueueHandle
-    ) -> Pointer[_WorkDoneResult, MutUnsafeUntrackedOrigin]:
-        var slot = raw_alloc[_WorkDoneResult](1)
-        slot[] = _WorkDoneResult.pending()
+    ) -> CallbackSlot[_WorkDoneResult]:
+        var slot = CallbackSlot[_WorkDoneResult]()
         var cb_info = WGPUQueueWorkDoneCallbackInfo(
             None,
             WGPUCallbackMode.AllowSpontaneous,
             queue_work_done_callback(),
-            slot.unsafe_bitcast[NoneType](),
-            None,
+            slot.userdata1(),
+            slot.userdata2(),
         )
         _ = self._wgpu.call["wgpuQueueOnSubmittedWorkDone", WGPUFuture](queue, cb_info)
-        return slot
+        return slot^
 
     # ------------------------------------------------------------------
     # Missing Texture methods

@@ -132,7 +132,7 @@ check-recipe = { cmd = "bash scripts/check-recipe.sh" }
 check-consume-channel = { cmd = "bash scripts/check-consume-channel.sh" }
 
 # Run all non-GPU tests
-test = { cmd = "mojo run -I . tests/test_types.mojo && mojo run -I . tests/test_alloc_guard.mojo && mojo run -I . tests/test_handle_newtypes.mojo && mojo run -I . tests/test_lifetimes_string_view.mojo && mojo run -I . tests/test_structs.mojo && mojo run -I . tests/test_native_ext.mojo && mojo run -I . tests/test_callback_abi.mojo && mojo run -I . tests/test_input_state.mojo && mojo run -I . tests/test_public_surface.mojo", depends-on = ["build-callbacks", "build-callback-probe"] }
+test = { cmd = "mojo run -I . tests/test_types.mojo && mojo run -I . tests/test_alloc_guard.mojo && mojo run -I . tests/test_handle_newtypes.mojo && mojo run -I . tests/test_lifetimes_string_view.mojo && mojo run -I . tests/test_structs.mojo && mojo run -I . tests/test_native_ext.mojo && mojo run -I . tests/test_callback_abi.mojo && mojo run -I . tests/test_callback_slot.mojo && mojo run -I . tests/test_input_state.mojo && mojo run -I . tests/test_public_surface.mojo", depends-on = ["build-callbacks", "build-callback-probe"] }
 
 # Run only non-GPU tests (no hardware required)
 test-types       = { cmd = "mojo run -I . tests/test_types.mojo", depends-on = ["build-callbacks"] }
@@ -169,6 +169,8 @@ test-render-bundle  = { cmd = "mojo run -I . tests/test_render_bundle.mojo", dep
 test-native-v29    = { cmd = "mojo run -I . tests/test_native_v29_0_1.mojo", depends-on = ["build-callbacks"] }
 test-async         = { cmd = "mojo run -I . tests/test_async.mojo",         depends-on = ["build-callbacks"] }
 test-capture       = { cmd = "mojo run -I . tests/test_capture.mojo",       depends-on = ["build-callbacks"] }
+
+test-callback-slot  = { cmd = "mojo run -I . tests/test_callback_slot.mojo", depends-on = ["build-callbacks"] }
 
 # Callback ABI test (non-GPU)
 test-callback-abi   = { cmd = "mojo run -I . tests/test_callback_abi.mojo", depends-on = ["build-callback-probe"] }
