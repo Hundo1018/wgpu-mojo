@@ -64,9 +64,9 @@ def test_enumerate_adapters() raises:
     assert_true(count > UInt(0))
     var adapters = raw_alloc[WGPUAdapterHandle](Int(count))
     _ = lib.enumerate_adapters(inst, None, adapters)
-    assert_true(Bool(adapters[unsafe_offset=0]))
+    assert_true(Bool(adapters.unsafe_offset(0)[]))
     for i in range(Int(count)):
-        lib.adapter_release(adapters[unsafe_offset=i])
+        lib.adapter_release(adapters.unsafe_offset(i)[])
     adapters.unsafe_free()
     lib.instance_release(inst)
 

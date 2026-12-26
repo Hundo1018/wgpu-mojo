@@ -43,10 +43,10 @@ def test_capture_clear_color() raises:
     for y in range(Int(h)):
         for x in [0, Int(w) - 1]:
             var i = y * pitch + x * 4
-            assert_equal(px[unsafe_offset=i], UInt8(255))
-            assert_true(px[unsafe_offset=i + 1] >= 127 and px[unsafe_offset=i + 1] <= 128)
-            assert_equal(px[unsafe_offset=i + 2], UInt8(0))
-            assert_equal(px[unsafe_offset=i + 3], UInt8(255))
+            assert_equal(px.unsafe_offset(i)[], UInt8(255))
+            assert_true(px.unsafe_offset(i + 1)[] >= 127 and px.unsafe_offset(i + 1)[] <= 128)
+            assert_equal(px.unsafe_offset(i + 2)[], UInt8(0))
+            assert_equal(px.unsafe_offset(i + 3)[], UInt8(255))
     cap.unmap()
     _ = tex^
     _ = device^

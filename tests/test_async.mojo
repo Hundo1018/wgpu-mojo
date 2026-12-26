@@ -45,7 +45,7 @@ def upload_and_copy(device: Device, n: Int, read_buf_label: String) raises -> Li
     var rb_async = device.create_buffer(size, WGPUBufferUsage.MAP_READ | WGPUBufferUsage.COPY_DST, False, read_buf_label + "_a")
     with AllocGuard[Float32](n) as data:
         for i in range(n):
-            data[unsafe_offset=i] = Float32(i)
+            data.unsafe_offset(i)[] = Float32(i)
         device._lib[].queue_write_buffer(
             device.queue().raw, gpu.handle().raw, UInt64(0), data.unsafe_bitcast[NoneType](), UInt(size)
         )
@@ -64,7 +64,7 @@ def upload_and_copy(device: Device, n: Int, read_buf_label: String) raises -> Li
             raise Error("map_async never completed")
     var p = req.take().unsafe_bitcast[Float32]()
     for i in range(n):
-        assert_equal(p[unsafe_offset=i], blocking[i])
+        assert_equal(p.unsafe_offset(i)[], blocking[i])
     rb_async.unmap()
     _ = gpu^
     _ = rb_block^

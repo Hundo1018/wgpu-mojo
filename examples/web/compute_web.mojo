@@ -144,7 +144,7 @@ struct WebCompute(Movable):
         var req = self.req.take()
         var p = req.take().unsafe_bitcast[Float32]()
         for i in range(N):
-            self.result.append(p[unsafe_offset=i])
+            self.result.append(p.unsafe_offset(i)[])
         self.readback.value().unmap()
         return 1
 

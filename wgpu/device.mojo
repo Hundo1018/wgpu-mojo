@@ -436,7 +436,7 @@ struct Device(Movable, Boolable):
         if entries_len > 0:
             var copies = raw_alloc[WGPUBindGroupEntry](entries_len)
             for i in range(entries_len):
-                copies[unsafe_offset=i] = entries[i]
+                copies.unsafe_offset(i)[] = entries[i]
             entries_ptr = copies
         
         # Build descriptor with our allocated entries
@@ -588,13 +588,13 @@ struct Device(Movable, Boolable):
             UInt(0), None,
         )
         var target_p = raw_alloc[WGPUColorTargetState](1)
-        target_p[unsafe_offset=0] = WGPUColorTargetState(
+        target_p.unsafe_offset(0)[] = WGPUColorTargetState(
             None, color_format,
             None,
             UInt64(0xF),  # ColorWriteMask.All
         )
         var fragment_p = raw_alloc[WGPUFragmentState](1)
-        fragment_p[unsafe_offset=0] = WGPUFragmentState(
+        fragment_p.unsafe_offset(0)[] = WGPUFragmentState(
             None, shader.handle().raw, fs_sv,
             UInt(0), None,
             UInt(1), target_p,
@@ -610,7 +610,7 @@ struct Device(Movable, Boolable):
             # Stencil unused: compare Always, every op Keep.
             var face = WGPUStencilFaceState(UInt32(8), UInt32(1), UInt32(1), UInt32(1))
             var dp = raw_alloc[WGPUDepthStencilState](1)
-            dp[unsafe_offset=0] = WGPUDepthStencilState(
+            dp.unsafe_offset(0)[] = WGPUDepthStencilState(
                 None, depth_format,
                 UInt32(1) if depth_write else UInt32(0), depth_compare,
                 face, face, UInt32(0xFFFFFFFF), UInt32(0xFFFFFFFF),
@@ -746,14 +746,14 @@ struct Device(Movable, Boolable):
         depth_or_array_layers: UInt32,
     ):
         var layout_p = raw_alloc[WGPUTexelCopyBufferLayout](1)
-        layout_p[unsafe_offset=0] = WGPUTexelCopyBufferLayout(
+        layout_p.unsafe_offset(0)[] = WGPUTexelCopyBufferLayout(
             UInt64(0),
             bytes_per_row,
             rows_per_image,
         )
 
         var dst_p = raw_alloc[WGPUTexelCopyTextureInfo](1)
-        dst_p[unsafe_offset=0] = WGPUTexelCopyTextureInfo(
+        dst_p.unsafe_offset(0)[] = WGPUTexelCopyTextureInfo(
             texture.handle().raw,
             mip_level,
             origin,
@@ -761,7 +761,7 @@ struct Device(Movable, Boolable):
         )
 
         var size_p = raw_alloc[WGPUExtent3D](1)
-        size_p[unsafe_offset=0] = WGPUExtent3D(width, height, depth_or_array_layers)
+        size_p.unsafe_offset(0)[] = WGPUExtent3D(width, height, depth_or_array_layers)
 
         var data_ptr = OpaquePointer[MutUnsafeUntrackedOrigin](unsafe_from_address=Int(data.unsafe_ptr()))
         var dst_ptr = OpaquePointer[MutUnsafeUntrackedOrigin](unsafe_from_address=Int(dst_p))

@@ -127,10 +127,10 @@ struct Instance(Movable):
                 None,
                 adapters,
             )
-            chosen = adapters[unsafe_offset=index]
+            chosen = adapters.unsafe_offset(index)[]
             for i in range(Int(count)):
                 if i != index:
-                    self._owner[].lib()[].adapter_release(adapters[unsafe_offset=i])
+                    self._owner[].lib()[].adapter_release(adapters.unsafe_offset(i)[])
 
         return Adapter(self._owner, chosen)
 

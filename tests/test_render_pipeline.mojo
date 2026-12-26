@@ -181,8 +181,8 @@ def _center_pixel(with_depth: Bool) raises -> Tuple[UInt8, UInt8]:
             raise Error("capture never completed")
     var px = req.take().unsafe_bitcast[UInt8]()
     var i = Int(TEX_HEIGHT // 2) * Int(cap.row_pitch()) + Int(TEX_WIDTH // 2) * 4
-    var r = px[unsafe_offset=i]
-    var g = px[unsafe_offset=i + 1]
+    var r = px.unsafe_offset(i)[]
+    var g = px.unsafe_offset(i + 1)[]
     cap.unmap()
     _ = tex^
     _ = device^

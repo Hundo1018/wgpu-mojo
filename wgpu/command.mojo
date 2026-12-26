@@ -138,7 +138,7 @@ struct CommandEncoder(Movable, not Deinitable else "Must call finish() or abando
         var label_sv = str_to_sv(label) if label.byte_length() > 0 else WGPUStringView.null_view()
 
         var color_att_p = raw_alloc[WGPURenderPassColorAttachment](1)
-        color_att_p[unsafe_offset=0] = WGPURenderPassColorAttachment(
+        color_att_p.unsafe_offset(0)[] = WGPURenderPassColorAttachment(
             None,
             view.handle().raw,
             UInt32(0xFFFFFFFF),
@@ -149,7 +149,7 @@ struct CommandEncoder(Movable, not Deinitable else "Must call finish() or abando
         )
 
         var rp_desc_p = raw_alloc[WGPURenderPassDescriptor](1)
-        rp_desc_p[unsafe_offset=0] = WGPURenderPassDescriptor(
+        rp_desc_p.unsafe_offset(0)[] = WGPURenderPassDescriptor(
             None,
             label_sv,
             UInt(1),
@@ -181,7 +181,7 @@ struct CommandEncoder(Movable, not Deinitable else "Must call finish() or abando
         var label_sv = str_to_sv(label) if label.byte_length() > 0 else WGPUStringView.null_view()
 
         var color_att_p = raw_alloc[WGPURenderPassColorAttachment](1)
-        color_att_p[unsafe_offset=0] = WGPURenderPassColorAttachment(
+        color_att_p.unsafe_offset(0)[] = WGPURenderPassColorAttachment(
             None,
             view.handle().raw,
             UInt32(0xFFFFFFFF),
@@ -191,7 +191,7 @@ struct CommandEncoder(Movable, not Deinitable else "Must call finish() or abando
             clear_color,
         )
         var depth_att_p = raw_alloc[WGPURenderPassDepthStencilAttachment](1)
-        depth_att_p[unsafe_offset=0] = WGPURenderPassDepthStencilAttachment(
+        depth_att_p.unsafe_offset(0)[] = WGPURenderPassDepthStencilAttachment(
             None,
             depth_view.handle().raw,
             UInt32(2),  # depth load: Clear
@@ -202,7 +202,7 @@ struct CommandEncoder(Movable, not Deinitable else "Must call finish() or abando
         )
 
         var rp_desc_p = raw_alloc[WGPURenderPassDescriptor](1)
-        rp_desc_p[unsafe_offset=0] = WGPURenderPassDescriptor(
+        rp_desc_p.unsafe_offset(0)[] = WGPURenderPassDescriptor(
             None,
             label_sv,
             UInt(1),
@@ -312,19 +312,19 @@ struct CommandEncoder(Movable, not Deinitable else "Must call finish() or abando
         aspect: UInt32 = 0,
     ):
         var src_p = raw_alloc[WGPUTexelCopyBufferInfo](1)
-        src_p[unsafe_offset=0] = WGPUTexelCopyBufferInfo(
+        src_p.unsafe_offset(0)[] = WGPUTexelCopyBufferInfo(
             WGPUTexelCopyBufferLayout(src_offset, bytes_per_row, rows_per_image),
             src.handle().raw,
         )
         var dst_p = raw_alloc[WGPUTexelCopyTextureInfo](1)
-        dst_p[unsafe_offset=0] = WGPUTexelCopyTextureInfo(
+        dst_p.unsafe_offset(0)[] = WGPUTexelCopyTextureInfo(
             dst.handle().raw,
             mip_level,
             origin,
             aspect,
         )
         var size_p = raw_alloc[WGPUExtent3D](1)
-        size_p[unsafe_offset=0] = WGPUExtent3D(width, height, depth_or_array_layers)
+        size_p.unsafe_offset(0)[] = WGPUExtent3D(width, height, depth_or_array_layers)
         self._lib[].command_encoder_copy_buffer_to_texture(self._handle, src_p, dst_p, size_p)
         src_p.unsafe_free()
         dst_p.unsafe_free()
@@ -345,19 +345,19 @@ struct CommandEncoder(Movable, not Deinitable else "Must call finish() or abando
         aspect: UInt32 = 0,
     ):
         var src_p = raw_alloc[WGPUTexelCopyTextureInfo](1)
-        src_p[unsafe_offset=0] = WGPUTexelCopyTextureInfo(
+        src_p.unsafe_offset(0)[] = WGPUTexelCopyTextureInfo(
             src.handle().raw,
             mip_level,
             origin,
             aspect,
         )
         var dst_p = raw_alloc[WGPUTexelCopyBufferInfo](1)
-        dst_p[unsafe_offset=0] = WGPUTexelCopyBufferInfo(
+        dst_p.unsafe_offset(0)[] = WGPUTexelCopyBufferInfo(
             WGPUTexelCopyBufferLayout(dst_offset, bytes_per_row, rows_per_image),
             dst.handle().raw,
         )
         var size_p = raw_alloc[WGPUExtent3D](1)
-        size_p[unsafe_offset=0] = WGPUExtent3D(width, height, depth_or_array_layers)
+        size_p.unsafe_offset(0)[] = WGPUExtent3D(width, height, depth_or_array_layers)
         self._lib[].command_encoder_copy_texture_to_buffer(self._handle, src_p, dst_p, size_p)
         src_p.unsafe_free()
         dst_p.unsafe_free()

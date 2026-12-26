@@ -183,7 +183,7 @@ struct WebTexture(Movable):
         var pitch = Int(self.capture.value().row_pitch())
         for y in range(Int(H)):
             for x in range(Int(W) * 4):
-                self.pixels.append(p[unsafe_offset=y * pitch + x])
+                self.pixels.append(p.unsafe_offset(y * pitch + x)[])
         self.capture.value().unmap()
         return 1
 

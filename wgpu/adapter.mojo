@@ -156,7 +156,7 @@ struct Adapter(Movable):
         if len(required_features) > 0:
             var features = raw_alloc[UInt32](len(required_features))
             for i in range(len(required_features)):
-                features[unsafe_offset=i] = required_features[i]
+                features.unsafe_offset(i)[] = required_features[i]
             feat_ptr = features
 
         var limits_p: CPtr[WGPULimits] = None

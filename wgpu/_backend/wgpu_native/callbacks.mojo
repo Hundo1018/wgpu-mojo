@@ -186,13 +186,13 @@ def _on_pop_error_scope(
     var n = message.length
     if n == WGPU_STRLEN:
         n = 0
-        while src[unsafe_offset=Int(n)] != 0:
+        while src.unsafe_offset(Int(n))[] != 0:
             n += 1
     var copy: COpaquePtr = None
     if n > 0:
         var dst = raw_alloc[UInt8](Int(n))
         for i in range(Int(n)):
-            dst[unsafe_offset=i] = src[unsafe_offset=i]
+            dst.unsafe_offset(i)[] = src.unsafe_offset(i)[]
         copy = dst.unsafe_bitcast[NoneType]()
     userdata1.value().unsafe_bitcast[_PopErrorResult]()[] = _PopErrorResult(status, type, copy, n)
 
