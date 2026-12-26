@@ -163,6 +163,7 @@ def api_index() -> String:
   WGPUTextureHandle           — the raw texture handle (the newtype is TextureHandle)
   COpaquePtr                  — void* or an opaque handle that may be null; pass None for NULL
   CPtr[T]                     — T* that may be null; .value() is the Pointer
+  untracked(value)            — address of a local for a pointer field of a C struct; use the local again after the call
   raw_alloc[T](count)         — heap storage for `count` T that the caller frees (descriptor arrays)
   WGPUStringView              — FFI string type { data, length }
   str_to_sv(ref s: String)    — borrow a String as WGPUStringView for FFI calls

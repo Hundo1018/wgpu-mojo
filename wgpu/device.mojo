@@ -7,7 +7,7 @@ from std.memory import OpaquePointer
 from std.sys import size_of
 from std.memory import ArcPointer
 from wgpu._backend.wgpu_native.loader import WGPULib
-from wgpu._backend.wgpu_native.alloc_guard import raw_alloc
+from wgpu._backend.wgpu_native.alloc_guard import untracked
 from wgpu._backend.wgpu_native.types import (
     WGPU_TRUE,
     WGPUDeviceHandle, WGPUQueueHandle, WGPUInstanceHandle,
@@ -164,11 +164,9 @@ struct Device(Movable, Boolable):
     # ------------------------------------------------------------------
 
     def get_limits(self) -> WGPULimits:
-        var limits_p = raw_alloc[WGPULimits](1)
-        limits_p[] = wgpu_limits_default()
-        _ = self._lib[].device_get_limits(self._handle, limits_p)
-        var result = limits_p[]
-        limits_p.unsafe_free()
+        var limits = wgpu_limits_default()
+        _ = self._lib[].device_get_limits(self._handle, Pointer(to=limits))
+        var result = limits
         return result
 
     def has_feature(self, feature: UInt32) -> Bool:
@@ -190,16 +188,14 @@ struct Device(Movable, Boolable):
     ) raises -> Buffer:
         var label_sv = str_to_sv(label) if label.byte_length() > 0 else WGPUStringView.null_view()
         var mapped: UInt32 = UInt32(1) if mapped_at_creation else UInt32(0)
-        var desc_p = raw_alloc[WGPUBufferDescriptor](1)
-        desc_p[] = WGPUBufferDescriptor(
+        var desc = WGPUBufferDescriptor(
             None,
             label_sv,
             usage.value,
             size,
             mapped,
         )
-        var result = self._lib[].device_create_buffer(self._handle, desc_p)
-        desc_p.unsafe_free()
+        var result = self._lib[].device_create_buffer(self._handle, Pointer(to=desc))
         return Buffer(self._lib, self._instance, self._handle, result, size, usage)
 
     def create_texture(
@@ -216,8 +212,7 @@ struct Device(Movable, Boolable):
     ) raises -> Texture:
         var label_sv = str_to_sv(label) if label.byte_length() > 0 else WGPUStringView.null_view()
         var size = WGPUExtent3D(width, height, depth_or_layers)
-        var desc_p = raw_alloc[WGPUTextureDescriptor](1)
-        desc_p[] = WGPUTextureDescriptor(
+        var desc = WGPUTextureDescriptor(
             None,
             label_sv,
             usage.value,
@@ -229,15 +224,14 @@ struct Device(Movable, Boolable):
             UInt(0),
             None,
         )
-        var result = self._lib[].device_create_texture(self._handle, desc_p)
-        desc_p.unsafe_free()
+        var result = self._lib[].device_create_texture(self._handle, Pointer(to=desc))
         return Texture(self._lib, result)
 
     def create_texture_view(self, texture: WGPUTextureHandle) -> TextureView:
         """Create a TextureView from a raw texture handle (e.g. surface frame)."""
         var result = self._lib[].texture_create_view(
             texture,
-            None,
+            CPtr[WGPUTextureViewDescriptor](None),
         )
         return TextureView(self._lib, result)
 
@@ -260,8 +254,7 @@ struct Device(Movable, Boolable):
         label: String = "",
     ) raises -> Sampler:
         var label_sv = str_to_sv(label) if label.byte_length() > 0 else WGPUStringView.null_view()
-        var desc_p = raw_alloc[WGPUSamplerDescriptor](1)
-        desc_p[] = WGPUSamplerDescriptor(
+        var desc = WGPUSamplerDescriptor(
             None,
             label_sv,
             address_mode_u,
@@ -275,8 +268,7 @@ struct Device(Movable, Boolable):
             compare,
             max_anisotropy,
         )
-        var result = self._lib[].device_create_sampler(self._handle, desc_p)
-        desc_p.unsafe_free()
+        var result = self._lib[].device_create_sampler(self._handle, Pointer(to=desc))
         return Sampler(self._lib, result)
 
     def create_shader_module_wgsl(
@@ -287,16 +279,13 @@ struct Device(Movable, Boolable):
         var label_sv = str_to_sv(label) if label.byte_length() > 0 else WGPUStringView.null_view()
         var code_sv  = str_to_sv(code)
         var chain_val = WGPUChainedStruct(None, WGPUSType.ShaderSourceWGSL)
-        var source_p = raw_alloc[WGPUShaderSourceWGSL](1)
-        source_p[] = WGPUShaderSourceWGSL(chain_val, code_sv)
-        var desc_p = raw_alloc[WGPUShaderModuleDescriptor](1)
-        desc_p[] = WGPUShaderModuleDescriptor(
-            source_p.unsafe_bitcast[NoneType](),
+        var source = WGPUShaderSourceWGSL(chain_val, code_sv)
+        var desc = WGPUShaderModuleDescriptor(
+            untracked(source).unsafe_bitcast[NoneType](),
             label_sv,
         )
-        var result = self._lib[].device_create_shader_module(self._handle, desc_p)
-        source_p.unsafe_free()
-        desc_p.unsafe_free()
+        var result = self._lib[].device_create_shader_module(self._handle, Pointer(to=desc))
+        _ = source
         return ShaderModule(self._lib, result, self._instance)
 
     def create_shader_module_wgsl_trusted(
@@ -316,18 +305,15 @@ struct Device(Movable, Boolable):
         var label_sv = str_to_sv(label) if label.byte_length() > 0 else WGPUStringView.null_view()
         var code_sv  = str_to_sv(code)
         var chain_val = WGPUChainedStruct(None, WGPUSType.ShaderSourceWGSL)
-        var source_p = raw_alloc[WGPUShaderSourceWGSL](1)
-        source_p[] = WGPUShaderSourceWGSL(chain_val, code_sv)
-        var desc_p = raw_alloc[WGPUShaderModuleDescriptor](1)
-        desc_p[] = WGPUShaderModuleDescriptor(
-            source_p.unsafe_bitcast[NoneType](),
+        var source = WGPUShaderSourceWGSL(chain_val, code_sv)
+        var desc = WGPUShaderModuleDescriptor(
+            untracked(source).unsafe_bitcast[NoneType](),
             label_sv,
         )
         var result = self._lib[].device_create_shader_module_trusted(
-            self._handle, desc_p, runtime_checks
+            self._handle, Pointer(to=desc), runtime_checks
         )
-        source_p.unsafe_free()
-        desc_p.unsafe_free()
+        _ = source
         return ShaderModule(self._lib, result, self._instance)
 
     def create_shader_module_spirv(
@@ -338,20 +324,17 @@ struct Device(Movable, Boolable):
         var label_sv = str_to_sv(label) if label.byte_length() > 0 else WGPUStringView.null_view()
         var code_ptr = rebind[Pointer[UInt32, MutUnsafeUntrackedOrigin]](code.unsafe_ptr())
         var chain_val = WGPUChainedStruct(None, WGPUSType.ShaderSourceSPIRV)
-        var source_p = raw_alloc[WGPUShaderSourceSPIRV](1)
-        source_p[] = WGPUShaderSourceSPIRV(
+        var source = WGPUShaderSourceSPIRV(
             chain_val,
             UInt32(len(code)),
             code_ptr,
         )
-        var desc_p = raw_alloc[WGPUShaderModuleDescriptor](1)
-        desc_p[] = WGPUShaderModuleDescriptor(
-            source_p.unsafe_bitcast[NoneType](),
+        var desc = WGPUShaderModuleDescriptor(
+            untracked(source).unsafe_bitcast[NoneType](),
             label_sv,
         )
-        var result = self._lib[].device_create_shader_module(self._handle, desc_p)
-        source_p.unsafe_free()
-        desc_p.unsafe_free()
+        var result = self._lib[].device_create_shader_module(self._handle, Pointer(to=desc))
+        _ = source
         return ShaderModule(self._lib, result, self._instance)
 
     def start_graphics_debugger_capture(self) -> Bool:
@@ -374,10 +357,9 @@ struct Device(Movable, Boolable):
         self,
         desc: WGPUBindGroupLayoutDescriptor,
     ) raises -> BindGroupLayout:
-        var desc_p = raw_alloc[WGPUBindGroupLayoutDescriptor](1)
-        desc_p[] = desc
-        var result = self._lib[].device_create_bind_group_layout(self._handle, desc_p)
-        desc_p.unsafe_free()
+        # A copy: the address of the argument itself reached wgpu with garbage behind it (Mojo 1.3.0).
+        var local = desc
+        var result = self._lib[].device_create_bind_group_layout(self._handle, Pointer(to=local))
         return BindGroupLayout(self._lib, result)
 
     def create_bind_group_layout(
@@ -402,10 +384,8 @@ struct Device(Movable, Boolable):
         self,
         desc: WGPUBindGroupDescriptor,
     ) raises -> BindGroup:
-        var desc_p = raw_alloc[WGPUBindGroupDescriptor](1)
-        desc_p[] = desc
-        var result = self._lib[].device_create_bind_group(self._handle, desc_p)
-        desc_p.unsafe_free()
+        var local = desc
+        var result = self._lib[].device_create_bind_group(self._handle, Pointer(to=local))
         return BindGroup(self._lib, result)
 
     def create_bind_group(
@@ -415,41 +395,19 @@ struct Device(Movable, Boolable):
         label: String = "",
     ) raises -> BindGroup:
         """High-level BindGroup creation from entry structs.
-        
-        This method owns the entries allocation, keeping it alive
-        until after the FFI call completes. This prevents Mojo's
-        last-use drop semantics from invalidating handles in the entries.
+
+        Borrowing `layout` and `entries` keeps them alive for the FFI call.
+        The objects behind the handles in `entries` are the caller's to keep.
         """
         var label_sv = str_to_sv(label) if label.byte_length() > 0 else WGPUStringView.null_view()
-        var entries_len = len(entries)
-        
-        # Allocate and copy entries into our own buffer
-        var entries_ptr: CPtr[WGPUBindGroupEntry] = None
-        if entries_len > 0:
-            var copies = raw_alloc[WGPUBindGroupEntry](entries_len)
-            for i in range(entries_len):
-                copies.unsafe_offset(i)[] = entries[i]
-            entries_ptr = copies
-        
-        # Build descriptor with our allocated entries
         var desc = WGPUBindGroupDescriptor(
             None,
             label_sv,
             layout.handle().raw,
-            UInt(entries_len),
-            entries_ptr,
+            UInt(len(entries)),
+            untracked(entries.unsafe_ptr()[]) if len(entries) > 0 else CPtr[WGPUBindGroupEntry](None),
         )
-        
-        # Allocate descriptor and call FFI
-        var desc_p = raw_alloc[WGPUBindGroupDescriptor](1)
-        desc_p[] = desc
-        var result = self._lib[].device_create_bind_group(self._handle, desc_p)
-        desc_p.unsafe_free()
-        
-        # Free the entries we allocated
-        if case .some(copies) = entries_ptr:
-            copies.unsafe_free()
-        
+        var result = self._lib[].device_create_bind_group(self._handle, Pointer(to=desc))
         return BindGroup(self._lib, result)
 
     def create_pipeline_layout(
@@ -463,16 +421,14 @@ struct Device(Movable, Boolable):
         `max_immediate_size` limit at least as large."""
         var label_sv = str_to_sv(label) if label.byte_length() > 0 else WGPUStringView.null_view()
         var layouts_ptr = rebind[Pointer[WGPUBindGroupLayoutHandle, MutUnsafeUntrackedOrigin]](bind_group_layouts.unsafe_ptr())
-        var desc_p = raw_alloc[WGPUPipelineLayoutDescriptor](1)
-        desc_p[] = WGPUPipelineLayoutDescriptor(
+        var desc = WGPUPipelineLayoutDescriptor(
             None,
             label_sv,
             UInt(len(bind_group_layouts)),
             layouts_ptr,
             immediate_size,
         )
-        var result = self._lib[].device_create_pipeline_layout(self._handle, desc_p)
-        desc_p.unsafe_free()
+        var result = self._lib[].device_create_pipeline_layout(self._handle, Pointer(to=desc))
         return PipelineLayout(self._lib, result)
 
     def create_pipeline_layout(
@@ -493,10 +449,8 @@ struct Device(Movable, Boolable):
         self,
         desc: WGPUComputePipelineDescriptor,
     ) raises -> ComputePipeline:
-        var desc_p = raw_alloc[WGPUComputePipelineDescriptor](1)
-        desc_p[] = desc
-        var result = self._lib[].device_create_compute_pipeline(self._handle, desc_p)
-        desc_p.unsafe_free()
+        var local = desc
+        var result = self._lib[].device_create_compute_pipeline(self._handle, Pointer(to=local))
         return ComputePipeline(self._lib, result)
 
     def create_compute_pipeline(
@@ -529,10 +483,7 @@ struct Device(Movable, Boolable):
         self,
         var desc: WGPURenderPipelineDescriptor,
     ) raises -> RenderPipeline:
-        var desc_p = raw_alloc[WGPURenderPipelineDescriptor](1)
-        desc_p[] = desc^
-        var result = self._lib[].device_create_render_pipeline(self._handle, desc_p)
-        desc_p.unsafe_free()
+        var result = self._lib[].device_create_render_pipeline(self._handle, Pointer(to=desc))
         return RenderPipeline(self._lib, result)
 
     def create_render_pipeline(
@@ -579,17 +530,15 @@ struct Device(Movable, Boolable):
             UInt(0), None,
             UInt(0), None,
         )
-        var target_p = raw_alloc[WGPUColorTargetState](1)
-        target_p.unsafe_offset(0)[] = WGPUColorTargetState(
+        var target = WGPUColorTargetState(
             None, color_format,
             None,
             UInt64(0xF),  # ColorWriteMask.All
         )
-        var fragment_p = raw_alloc[WGPUFragmentState](1)
-        fragment_p.unsafe_offset(0)[] = WGPUFragmentState(
+        var fragment = WGPUFragmentState(
             None, shader.handle().raw, fs_sv,
             UInt(0), None,
-            UInt(1), target_p,
+            UInt(1), untracked(target),
         )
         var primitive = WGPUPrimitiveState(
             None, primitive_topology, UInt32(0), UInt32(1), UInt32(0), UInt32(0),
@@ -597,37 +546,30 @@ struct Device(Movable, Boolable):
         var multisample = WGPUMultisampleState(
             None, UInt32(1), UInt32(0xFFFFFFFF), UInt32(0),
         )
-        var depth_p: CPtr[WGPUDepthStencilState] = None
-        if depth_format != 0:
-            # Stencil unused: compare Always, every op Keep.
-            var face = WGPUStencilFaceState(UInt32(8), UInt32(1), UInt32(1), UInt32(1))
-            var dp = raw_alloc[WGPUDepthStencilState](1)
-            dp.unsafe_offset(0)[] = WGPUDepthStencilState(
-                None, depth_format,
-                UInt32(1) if depth_write else UInt32(0), depth_compare,
-                face, face, UInt32(0xFFFFFFFF), UInt32(0xFFFFFFFF),
-                Int32(0), Float32(0.0), Float32(0.0),
-            )
-            depth_p = dp
+        # Stencil unused: compare Always, every op Keep.
+        var face = WGPUStencilFaceState(UInt32(8), UInt32(1), UInt32(1), UInt32(1))
+        var depth = WGPUDepthStencilState(
+            None, depth_format,
+            UInt32(1) if depth_write else UInt32(0), depth_compare,
+            face, face, UInt32(0xFFFFFFFF), UInt32(0xFFFFFFFF),
+            Int32(0), Float32(0.0), Float32(0.0),
+        )
         var desc = WGPURenderPipelineDescriptor(
             None, label_sv, layout.handle().raw,
             vertex_state, primitive,
-            depth_p,
-            multisample, fragment_p,
+            untracked(depth) if depth_format != 0 else CPtr[WGPUDepthStencilState](None),
+            multisample, untracked(fragment),
         )
         var result = self.create_render_pipeline(desc^)
-        target_p.unsafe_free()
-        fragment_p.unsafe_free()
-        if case .some(dp) = depth_p:
-            dp.unsafe_free()
+        _ = target
+        _ = fragment
+        _ = depth
         return result^
 
     def create_command_encoder(self, label: String = "") raises -> CommandEncoder:
         var label_sv = str_to_sv(label) if label.byte_length() > 0 else WGPUStringView.null_view()
-        var desc_p = raw_alloc[WGPUCommandEncoderDescriptor](1)
-        desc_p[] = WGPUCommandEncoderDescriptor(None, label_sv)
-        var result = self._lib[].device_create_command_encoder(self._handle, desc_p)
-        desc_p.unsafe_free()
+        var desc = WGPUCommandEncoderDescriptor(None, label_sv)
+        var result = self._lib[].device_create_command_encoder(self._handle, Pointer(to=desc))
         return CommandEncoder(self._lib, result)
 
     def create_query_set(
@@ -637,12 +579,10 @@ struct Device(Movable, Boolable):
         label: String = "",
     ) raises -> QuerySet:
         var label_sv = str_to_sv(label) if label.byte_length() > 0 else WGPUStringView.null_view()
-        var desc_p = raw_alloc[WGPUQuerySetDescriptor](1)
-        desc_p[] = WGPUQuerySetDescriptor(
+        var desc = WGPUQuerySetDescriptor(
             None, label_sv, query_type, count
         )
-        var result = self._lib[].device_create_query_set(self._handle, desc_p)
-        desc_p.unsafe_free()
+        var result = self._lib[].device_create_query_set(self._handle, Pointer(to=desc))
         return QuerySet(self._lib, result)
 
     def create_render_bundle_encoder(
@@ -661,8 +601,7 @@ struct Device(Movable, Boolable):
         """
         var label_sv = str_to_sv(label) if label.byte_length() > 0 else WGPUStringView.null_view()
         var fmt_ptr = rebind[Pointer[UInt32, MutUnsafeUntrackedOrigin]](color_formats.unsafe_ptr())
-        var desc_p = raw_alloc[WGPURenderBundleEncoderDescriptor](1)
-        desc_p[] = WGPURenderBundleEncoderDescriptor(
+        var desc = WGPURenderBundleEncoderDescriptor(
             None,
             label_sv,
             UInt(len(color_formats)),
@@ -672,8 +611,7 @@ struct Device(Movable, Boolable):
             UInt32(1) if depth_read_only else UInt32(0),
             UInt32(1) if stencil_read_only else UInt32(0),
         )
-        var result = self._lib[].device_create_render_bundle_encoder(self._handle, desc_p)
-        desc_p.unsafe_free()
+        var result = self._lib[].device_create_render_bundle_encoder(self._handle, Pointer(to=desc))
         return RenderBundleEncoder(self._lib, result)
 
     # ------------------------------------------------------------------
@@ -691,11 +629,7 @@ struct Device(Movable, Boolable):
         returns, the CommandBuffer destructor calls wgpuCommandBufferRelease.
         """
         var handle = cmd.raw()
-        var handle_p = raw_alloc[WGPUCommandBufferHandle](1)
-        handle_p[] = handle
-        var arr = rebind[Pointer[WGPUCommandBufferHandle, MutUnsafeUntrackedOrigin]](handle_p)
-        self._lib[].queue_submit(self._queue, UInt(1), arr)
-        handle_p.unsafe_free()
+        self._lib[].queue_submit(self._queue, UInt(1), Pointer(to=handle))
 
     def queue_timestamp_period(self) -> Float32:
         """Return nanoseconds per GPU timestamp tick (requires TimestampQuery feature)."""
@@ -715,12 +649,11 @@ struct Device(Movable, Boolable):
         eliminating manual `_ = data^` / `_ = buffer^` pins.
         """
         var byte_count = UInt(len(data)) * UInt(size_of[T]())
-        var ptr = rebind[Pointer[T, MutUnsafeUntrackedOrigin]](data.unsafe_ptr())
         self._lib[].queue_write_buffer(
             self._queue,
             buffer.handle().raw,
             offset,
-            ptr.unsafe_bitcast[NoneType](),
+            data.unsafe_ptr().unsafe_bitcast[NoneType](),
             byte_count,
         )
 
@@ -737,40 +670,29 @@ struct Device(Movable, Boolable):
         height: UInt32,
         depth_or_array_layers: UInt32,
     ):
-        var layout_p = raw_alloc[WGPUTexelCopyBufferLayout](1)
-        layout_p.unsafe_offset(0)[] = WGPUTexelCopyBufferLayout(
+        var layout = WGPUTexelCopyBufferLayout(
             UInt64(0),
             bytes_per_row,
             rows_per_image,
         )
 
-        var dst_p = raw_alloc[WGPUTexelCopyTextureInfo](1)
-        dst_p.unsafe_offset(0)[] = WGPUTexelCopyTextureInfo(
+        var dst = WGPUTexelCopyTextureInfo(
             texture.handle().raw,
             mip_level,
             origin,
             aspect,
         )
 
-        var size_p = raw_alloc[WGPUExtent3D](1)
-        size_p.unsafe_offset(0)[] = WGPUExtent3D(width, height, depth_or_array_layers)
+        var size = WGPUExtent3D(width, height, depth_or_array_layers)
 
-        var data_ptr = OpaquePointer[MutUnsafeUntrackedOrigin](unsafe_from_address=Int(data.unsafe_ptr()))
-        var dst_ptr = OpaquePointer[MutUnsafeUntrackedOrigin](unsafe_from_address=Int(dst_p))
-        var layout_ptr = OpaquePointer[MutUnsafeUntrackedOrigin](unsafe_from_address=Int(layout_p))
-        var size_ptr = OpaquePointer[MutUnsafeUntrackedOrigin](unsafe_from_address=Int(size_p))
         self._lib[].queue_write_texture(
             self._queue,
-            dst_ptr,
-            data_ptr,
+            Pointer(to=dst),
+            data.unsafe_ptr().unsafe_bitcast[NoneType](),
             UInt(len(data)),
-            layout_ptr,
-            size_ptr,
+            Pointer(to=layout),
+            Pointer(to=size),
         )
-
-        layout_p.unsafe_free()
-        dst_p.unsafe_free()
-        size_p.unsafe_free()
 
     # ------------------------------------------------------------------
     # Error scope

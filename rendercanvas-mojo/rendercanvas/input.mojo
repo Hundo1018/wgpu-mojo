@@ -18,7 +18,6 @@ Usage (inside a render loop):
         var (mx, my) = input.get_mouse_pos()
 """
 
-from rendercanvas.cptr import raw_alloc
 from rendercanvas.glfw import (
     GLFWLib, MojoInputEvent, InputEventType,
     GLFW_PRESS, GLFW_RELEASE,
@@ -89,10 +88,9 @@ struct InputState(Movable):
 
     def update(mut self, glfw: GLFWLib):
         """Drain the C-side event queue and update state. Call AFTER poll_events()."""
-        var evt = raw_alloc[MojoInputEvent](1)
-        while Bool(glfw.poll_input_event(evt)):
-            self._process_event(evt[])
-        evt.unsafe_free()
+        var event = MojoInputEvent(0, 0, 0, 0, 0.0, 0.0)
+        while Bool(glfw.poll_input_event(Pointer(to=event))):
+            self._process_event(event)
 
     def process_event(mut self, event: MojoInputEvent):
         """Process a single input event (public, for testing without GLFW)."""

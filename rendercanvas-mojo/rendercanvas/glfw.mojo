@@ -292,7 +292,7 @@ struct GLFWLib(Movable):
         """Remove all GLFW input callbacks (set to NULL)."""
         self._input_cb.call["mojo_glfw_remove_input_callbacks"](window)
 
-    def poll_input_event(self, out_ptr: Pointer[MojoInputEvent, MutUnsafeUntrackedOrigin]) -> Int32:
+    def poll_input_event(self, out_ptr: Pointer[MojoInputEvent, _]) -> Int32:
         """Pop one event from the C-side ring buffer.
 
         Returns 1 if an event was written to out_ptr, 0 if queue empty.

@@ -4,6 +4,7 @@ Wgpu.instance — Instance wrapper (owns WGPULib + WGPUInstance).
 
 from std.memory import ArcPointer
 from wgpu.adapter import Adapter
+from wgpu._backend.wgpu_native.cptr import CPtr
 from wgpu._backend.wgpu_native.loader import WGPULib
 from wgpu._backend.wgpu_native.types import (
     WGPUAdapterHandle, WGPUInstanceHandle, WGPUStatus,
@@ -95,7 +96,7 @@ struct Instance(Movable):
         """
         var lib = self._owner[].lib()
         var slot = lib[].instance_request_adapter_start(
-            self._owner[].handle(), None
+            self._owner[].handle(), CPtr[WGPURequestAdapterOptions](None)
         )
         return AdapterRequest(
             self._owner, Pending[_AdapterResult](lib, self._owner[].handle(), None, slot^)

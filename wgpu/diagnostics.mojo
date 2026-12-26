@@ -4,7 +4,7 @@ Wgpu.diagnostics — Logging and preflight helpers for wgpu-mojo.
 
 from wgpu._backend.wgpu_native.cptr import COpaquePtr
 from wgpu._backend.wgpu_native.loader import WGPULib
-from wgpu._backend.wgpu_native.alloc_guard import raw_alloc
+from wgpu._backend.wgpu_native.alloc_guard import untracked
 from wgpu._backend.wgpu_native.loader import _WGPU_NATIVE_VERSION
 from wgpu._backend.wgpu_native.native_ext import WGPULogLevel
 from wgpu._backend.wgpu_native.types import WGPUAdapterHandle, WGPUAdapterType, WGPUBackendType
@@ -120,19 +120,16 @@ def drain_log() raises -> List[String]:
     """
     var lib = WGPULib()
     var out = List[String]()
-    var buf = raw_alloc[UInt8](_LOG_MSG_CAP)
-    var lvl = raw_alloc[UInt32](1)
+    var buf = List[UInt8](length=_LOG_MSG_CAP, fill=0)
     while True:
-        lvl[] = UInt32(0)
-        var n = lib.log_take(buf, UInt(_LOG_MSG_CAP), lvl)
+        var lvl = UInt32(0)
+        var n = lib.log_take(buf.unsafe_ptr(), UInt(_LOG_MSG_CAP), Pointer(to=lvl))
         if n < 0:
             break
         var text = String()
         for i in range(Int(n)):
-            text += chr(Int(buf.unsafe_offset(i)[]))
-        out.append(_log_level_name(lvl[]) + ": " + text)
-    buf.unsafe_free()
-    lvl.unsafe_free()
+            text += chr(Int(buf[i]))
+        out.append(_log_level_name(lvl) + ": " + text)
     return out^
 
 
@@ -206,15 +203,13 @@ def preflight() -> String:
     except e:
         lines += "  symbol check: FAILED to run: " + String(e) + "\n"
 
-    var desc_p = raw_alloc[WGPUInstanceDescriptor](1)
-    desc_p[] = WGPUInstanceDescriptor(
+    var desc = WGPUInstanceDescriptor(
         None,
         UInt(0),
         None,
         None,
     )
-    var inst = lib.create_instance(desc_p)
-    desc_p.unsafe_free()
+    var inst = lib.create_instance(Pointer(to=desc))
     if not inst:
         return lines + "  ERROR: wgpuCreateInstance returned null\n"
 
@@ -234,32 +229,28 @@ def preflight() -> String:
         )
         return lines
 
-    var adapters = raw_alloc[WGPUAdapterHandle](Int(count))
+    var adapters = List[WGPUAdapterHandle](length=Int(count), fill=None)
     _ = lib.enumerate_adapters(
         inst,
         None,
-        adapters,
+        untracked(adapters[0]),
     )
 
-    var info_p = raw_alloc[WGPUAdapterInfo](1)
     for i in range(Int(count)):
-        info_p[] = WGPUAdapterInfo(
+        var info = WGPUAdapterInfo(
             None,
             WGPUStringView.null_view(), WGPUStringView.null_view(),
             WGPUStringView.null_view(), WGPUStringView.null_view(),
             0, 0, 0, 0, 0, 0,
         )
-        _ = lib.adapter_get_info(adapters.unsafe_offset(i)[], info_p)
-        var info = info_p[]
+        _ = lib.adapter_get_info(adapters[i], Pointer(to=info))
         lines += (
             "  adapter[" + String(i) + "]: "
             + _sv_to_str(info.device) + " | "
             + _backend_type_name(info.backend_type) + " | "
             + _adapter_type_name(info.adapter_type) + "\n"
         )
-        lib.adapter_release(adapters.unsafe_offset(i)[])
+        lib.adapter_release(adapters[i])
 
-    info_p.unsafe_free()
-    adapters.unsafe_free()
     lib.instance_release(inst)
     return lines
