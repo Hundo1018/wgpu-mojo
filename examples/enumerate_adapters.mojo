@@ -8,10 +8,9 @@ Run from project root:
     pixi run example-enumerate
 """
 
-from wgpu._backend.wgpu_native.cptr import COpaquePtr
 from wgpu._backend.wgpu_native.alloc_guard import raw_alloc
 from wgpu._backend.wgpu_native.loader import WGPULib
-from wgpu._backend.wgpu_native.types import WGPUAdapterType, WGPUBackendType
+from wgpu._backend.wgpu_native.types import WGPUAdapterHandle, WGPUAdapterType, WGPUBackendType
 from wgpu._backend.wgpu_native.structs import WGPUInstanceDescriptor, WGPUAdapterInfo, WGPUStringView
 
 
@@ -39,8 +38,8 @@ def print_sv(label: String, sv: WGPUStringView):
         var cstr = data.unsafe_bitcast[UInt8]()
         var i = UInt(0)
         var result = String()
-        while i < sv.length and cstr[unsafe_offset=Int(i)] != 0:
-            result += chr(Int(cstr[unsafe_offset=Int(i)]))
+        while i < sv.length and cstr.unsafe_offset(Int(i))[] != 0:
+            result += chr(Int(cstr.unsafe_offset(Int(i))[]))
             i += 1
         print(label + ": " + result)
     else:
@@ -79,11 +78,11 @@ def main() raises:
         return
 
     # Fill adapter list
-    var adapters = raw_alloc[COpaquePtr](Int(count))
+    var adapters = raw_alloc[WGPUAdapterHandle](Int(count))
     _ = lib.enumerate_adapters(inst, None, adapters)
 
     for i in range(count):
-        var adapter = adapters[unsafe_offset=i]
+        var adapter = adapters.unsafe_offset(i)[]
         var info_p = raw_alloc[WGPUAdapterInfo](1)
         info_p[] = WGPUAdapterInfo(
             None,

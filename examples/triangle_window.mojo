@@ -9,7 +9,6 @@ Run:
     pixi run example-triangle
 """
 
-from wgpu._backend.wgpu_native.cptr import COpaquePtr
 from wgpu.instance import Instance
 from wgpu._backend.wgpu_native.structs import (
     WGPUColor,
@@ -59,7 +58,7 @@ def main() raises:
     var shader = device.create_shader_module_wgsl(TRIANGLE_WGSL, "triangle")
 
     # --- Build render pipeline --------------------------------------------
-    var pl = device.create_pipeline_layout(List[COpaquePtr](), "tri_layout")
+    var pl = device.create_pipeline_layout([], "tri_layout")
     var pipeline = device.create_render_pipeline(
         shader, "vs_main", "fs_main",
         canvas.surface_format(), pl,

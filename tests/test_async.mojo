@@ -45,9 +45,9 @@ def upload_and_copy(device: Device, n: Int, read_buf_label: String) raises -> Li
     var rb_async = device.create_buffer(size, WGPUBufferUsage.MAP_READ | WGPUBufferUsage.COPY_DST, False, read_buf_label + "_a")
     with AllocGuard[Float32](n) as data:
         for i in range(n):
-            data[unsafe_offset=i] = Float32(i)
+            data.unsafe_offset(i)[] = Float32(i)
         device._lib[].queue_write_buffer(
-            device.queue().raw, gpu.handle().raw, UInt64(0), data.unsafe_bitcast[NoneType](), UInt(size)
+            device.queue(), gpu.handle(), UInt64(0), data.unsafe_bitcast[NoneType](), UInt(size)
         )
     var enc = device.create_command_encoder("copy")
     enc.copy_buffer_to_buffer(gpu, UInt64(0), rb_block, UInt64(0), size)
@@ -64,7 +64,7 @@ def upload_and_copy(device: Device, n: Int, read_buf_label: String) raises -> Li
             raise Error("map_async never completed")
     var p = req.take().unsafe_bitcast[Float32]()
     for i in range(n):
-        assert_equal(p[unsafe_offset=i], blocking[i])
+        assert_equal(p.unsafe_offset(i)[], blocking[i])
     rb_async.unmap()
     _ = gpu^
     _ = rb_block^
@@ -134,6 +134,21 @@ def test_error_scope_async_matches_blocking() raises:
     _ = device^
 
 
+def test_requests_dropped_before_their_callback() raises:
+    """Dropping a request does not cancel it: its callback still fires at the
+    next poll, into memory that must still be there (#40)."""
+    var device = async_device()
+    for _ in range(200):
+        var buf = device.create_buffer(64, WGPUBufferUsage.MAP_READ | WGPUBufferUsage.COPY_DST, False, "dropped")
+        _ = buf.map_async(WGPUMapMode.READ)
+        _ = device.on_submitted_work_done_async()
+        device.push_error_scope()
+        invalid_buffer(device)
+        _ = device.pop_error_scope_async()  # its message is a heap copy
+        _ = device.poll(True)
+    _ = device^
+
+
 def main() raises:
     test_adapter_and_device_async()
     print("  PASS: adapter + device through ready()")
@@ -143,4 +158,6 @@ def main() raises:
     print("  PASS: on_submitted_work_done_async")
     test_error_scope_async_matches_blocking()
     print("  PASS: pop_error_scope_async == pop_error_scope")
+    test_requests_dropped_before_their_callback()
+    print("  PASS: requests dropped before their callback")
     print("test_async: ALL PASSED")

@@ -134,7 +134,7 @@ def main() raises:
     ]
     var bind_group_layout = device.create_bind_group_layout(bgl_entries)
 
-    var pl = device.create_pipeline_layout([bind_group_layout.handle().raw], "texture_sample_layout")
+    var pl = device.create_pipeline_layout([bind_group_layout.handle()], "texture_sample_layout")
     var shader = device.create_shader_module_wgsl(TEXTURE_WGSL, "texture_sample_shader")
     var pipeline = device.create_render_pipeline(
         shader, "vs_main", "fs_main",
@@ -145,10 +145,10 @@ def main() raises:
 
     var bg_entries: List[WGPUBindGroupEntry] = [
         WGPUBindGroupEntry(
-            None, UInt32(0), None, UInt64(0), UInt64(0), None, tex_view.handle().raw
+            None, UInt32(0), None, UInt64(0), UInt64(0), None, tex_view.handle()
         ),
         WGPUBindGroupEntry(
-            None, UInt32(1), None, UInt64(0), UInt64(0), sampler.handle().raw, None
+            None, UInt32(1), None, UInt64(0), UInt64(0), sampler.handle(), None
         ),
     ]
     var bind_group = device.create_bind_group(bind_group_layout, bg_entries)

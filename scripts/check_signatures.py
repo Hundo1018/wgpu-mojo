@@ -207,6 +207,8 @@ def measure_c_sizes(types):
 
 def measure_mojo_sizes(types):
     """Byte size of each Mojo type; Pointer[...] forms are taken as PTR."""
+    # A parameter may leave the origin open (`Pointer[T, _]`); a type expression may not.
+    spelled = lambda t: t.replace(", _]", ", MutUnsafeUntrackedOrigin]")
     concrete = sorted({t for t in types
                        if not t.startswith("Pointer[") and not t.startswith("OpaquePointer[")})
     tmp = tempfile.mkdtemp()
@@ -218,7 +220,7 @@ def measure_mojo_sizes(types):
         f.write("from wgpu._backend.wgpu_native.structs import *\n")
         f.write("\ndef main() raises:\n")
         for i, t in enumerate(concrete):
-            f.write('    print("%d", size_of[%s]())\n' % (i, t))
+            f.write('    print("%d", size_of[%s]())\n' % (i, spelled(t)))
     r = subprocess.run(["mojo", "run", "-I", ".", src], cwd=ROOT, capture_output=True, text=True, check=False)
     sizes = {}
     for line in r.stdout.split("\n"):

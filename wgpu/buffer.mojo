@@ -133,7 +133,7 @@ struct Buffer(Movable, Boolable):
         return self._usage
 
     def handle(self) -> BufferHandle:
-        return BufferHandle(self._handle)
+        return self._handle
 
     def __bool__(self) -> Bool:
         return Bool(self._handle)
@@ -152,7 +152,7 @@ struct Buffer(Movable, Boolable):
         var byte_size = UInt(size) if size != WGPU_WHOLE_SIZE else UInt(self._size - offset)
         var slot = self._lib[].buffer_map_start(self._handle, mode.value, UInt(offset), byte_size)
         return MapRequest(
-            Pending[_MapResult](self._lib, self._instance, self._device, slot),
+            Pending[_MapResult](self._lib, self._instance, self._device, slot^),
             self._lib, self._handle, mode.value, UInt(offset), byte_size,
         )
 
@@ -204,7 +204,7 @@ struct Buffer(Movable, Boolable):
         var out = List[T](capacity=count)
         var src = raw.unsafe_bitcast[T]()
         for i in range(count):
-            out.append(src[unsafe_offset=i])
+            out.append(src.unsafe_offset(i)[])
         self.unmap()
         return out^
 

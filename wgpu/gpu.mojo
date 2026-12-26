@@ -153,7 +153,7 @@ struct GPU(Movable):
         )
         var enc = self._device.create_command_encoder("gpu_read_enc")
         enc.copy_buffer_to_buffer(
-            buffer.handle().raw, UInt64(0), staging.handle().raw, UInt64(0), nbytes
+            buffer.handle(), UInt64(0), staging.handle(), UInt64(0), nbytes
         )
         var cmd = enc^.finish("gpu_read_cmd")
         self._device.queue_submit(cmd)
@@ -226,10 +226,10 @@ struct GPU(Movable):
         for i in range(len(buffers)):
             bg_entries.append(WGPUBindGroupEntry(
                 None, UInt32(i),
-                buffers[i].raw,
+                buffers[i],
                 UInt64(0), WGPU_WHOLE_SIZE,
-                SamplerHandle.null().raw,
-                TextureViewHandle.null().raw,
+                SamplerHandle.null(),
+                TextureViewHandle.null(),
             ))
         var bg = self._device.create_bind_group(prog.bgl, bg_entries, label + "_bg")
 

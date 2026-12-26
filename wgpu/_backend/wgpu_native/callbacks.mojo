@@ -11,11 +11,13 @@ gone on 1.1.0 (tests/test_callback_abi.mojo pins the exact ABI shapes on every
 CI platform), so the callbacks live here.
 
 Each callback writes into the `_*Result` struct its caller passes as
-`userdata1`. Signatures must match the header typedefs named in the
+`userdata1`, then gives up its share of the `CallbackSlot` passed as
+`userdata2` (null: the caller owns the storage and frees it itself). Signatures must match the header typedefs named in the
 `# C typedef:` comments; scripts/check_signatures.py compares them.
 """
 
 from wgpu._backend.wgpu_native.cptr import COpaquePtr
+from std.atomic import Atomic
 from std.sys import size_of
 from wgpu._backend.wgpu_native.alloc_guard import raw_alloc
 from wgpu._backend.wgpu_native.structs import WGPUStringView
@@ -50,11 +52,15 @@ def c_fn_ptr[F: TrivialRegisterPassable](f: F) -> COpaquePtr:
 # starts at 1, so a callback always overwrites it.
 # ---------------------------------------------------------------------------
 
-trait CallbackResult(RegisterPassable, ImplicitlyCopyable):
+trait CallbackResult(RegisterPassable, ImplicitlyCopyable, Deinitable):
     @staticmethod
     def pending() -> Self: ...
 
     def done(self) -> Bool: ...
+
+    def discard(self):
+        """Free what the callback allocated for this result; its slot calls it once, on being freed."""
+        pass
 
 
 @fieldwise_init
@@ -109,8 +115,8 @@ struct _WorkDoneResult(CallbackResult):
 
 @fieldwise_init
 struct _PopErrorResult(CallbackResult):
-    """`message_data` is a heap copy the caller owns (null when empty): the
-    view wgpu-native passes is only valid until the callback returns."""
+    """`message_data` is a heap copy (null when empty), freed with the slot:
+    the view wgpu-native passes is only valid until the callback returns."""
     var status: UInt32
     var type: UInt32
     var message_data: COpaquePtr
@@ -122,6 +128,71 @@ struct _PopErrorResult(CallbackResult):
 
     def done(self) -> Bool:
         return self.status != 0
+
+    def discard(self):
+        if case .some(data) = self.message_data:
+            data.unsafe_bitcast[UInt8]().unsafe_free()
+
+
+# ---------------------------------------------------------------------------
+# CallbackSlot — where a request's callback writes
+# ---------------------------------------------------------------------------
+
+struct _Cell[R: CallbackResult](Movable):
+    var result: Self.R
+    var shares: Atomic[UInt32]
+
+    def __init__(out self):
+        self.result = Self.R.pending()
+        self.shares = Atomic[UInt32](2)
+
+
+def _give_up_share[R: CallbackResult](cell: Pointer[_Cell[R], MutUnsafeUntrackedOrigin]):
+    # Atomic: wgpu may run the callback on another thread than the one that
+    # drops the slot.
+    if cell[].shares.fetch_sub(1) == 1:
+        cell[].result.discard()
+        cell.unsafe_free()
+
+
+struct CallbackSlot[R: CallbackResult](Movable):
+    """The heap cell one request's callback writes its result into.
+
+    Two hold it: this object and the callback that is still to come. Whichever
+    lets go last frees it, so a request that is dropped, or whose wait raises,
+    before its callback fired neither leaks the cell nor lets the callback
+    write into freed memory. Make one only for a request that is really sent.
+    """
+
+    var _cell: Pointer[_Cell[Self.R], MutUnsafeUntrackedOrigin]
+
+    def __init__(out self):
+        self._cell = raw_alloc[_Cell[Self.R]](1)
+        self._cell.unsafe_write(_Cell[Self.R]())
+
+    def __deinit__(deinit self):
+        _give_up_share(self._cell)
+
+    def done(self) -> Bool:
+        return self._cell[].result.done()
+
+    def result(self) -> Self.R:
+        """What the callback reported (`pending()` until it has fired). What
+        it points to lives as long as this slot."""
+        return self._cell[].result
+
+    def userdata1(self) -> COpaquePtr:
+        return Pointer(to=self._cell[].result).unsafe_bitcast[NoneType]()
+
+    def userdata2(self) -> COpaquePtr:
+        return self._cell.unsafe_bitcast[NoneType]()
+
+
+def deliver[R: CallbackResult](userdata1: COpaquePtr, userdata2: COpaquePtr, result: R):
+    """What every callback ends with: write the result, give up the share."""
+    userdata1.value().unsafe_bitcast[R]()[] = result
+    if case .some(cell) = userdata2:
+        _give_up_share(cell.unsafe_bitcast[_Cell[R]]())
 
 
 # ---------------------------------------------------------------------------
@@ -136,7 +207,7 @@ def _on_request_adapter(
     userdata1: COpaquePtr,
     userdata2: COpaquePtr,
 ) abi("C"):
-    userdata1.value().unsafe_bitcast[_AdapterResult]()[] = _AdapterResult(adapter, status)
+    deliver(userdata1, userdata2, _AdapterResult(adapter, status))
 
 
 # C typedef: WGPURequestDeviceCallback
@@ -147,7 +218,7 @@ def _on_request_device(
     userdata1: COpaquePtr,
     userdata2: COpaquePtr,
 ) abi("C"):
-    userdata1.value().unsafe_bitcast[_DeviceResult]()[] = _DeviceResult(device, status)
+    deliver(userdata1, userdata2, _DeviceResult(device, status))
 
 
 # C typedef: WGPUBufferMapCallback
@@ -157,7 +228,7 @@ def _on_buffer_map(
     userdata1: COpaquePtr,
     userdata2: COpaquePtr,
 ) abi("C"):
-    userdata1.value().unsafe_bitcast[_MapResult]()[] = _MapResult(status)
+    deliver(userdata1, userdata2, _MapResult(status))
 
 
 # C typedef: WGPUQueueWorkDoneCallback
@@ -167,7 +238,7 @@ def _on_queue_work_done(
     userdata1: COpaquePtr,
     userdata2: COpaquePtr,
 ) abi("C"):
-    userdata1.value().unsafe_bitcast[_WorkDoneResult]()[] = _WorkDoneResult(status)
+    deliver(userdata1, userdata2, _WorkDoneResult(status))
 
 
 # C typedef: WGPUPopErrorScopeCallback
@@ -180,21 +251,21 @@ def _on_pop_error_scope(
 ) abi("C"):
     # A NULL view is an empty message whatever its length says.
     guard case .some(data) = message.data else:
-        userdata1.value().unsafe_bitcast[_PopErrorResult]()[] = _PopErrorResult(status, type, None, 0)
+        deliver(userdata1, userdata2, _PopErrorResult(status, type, None, 0))
         return
     var src = data.unsafe_bitcast[UInt8]()
     var n = message.length
     if n == WGPU_STRLEN:
         n = 0
-        while src[unsafe_offset=Int(n)] != 0:
+        while src.unsafe_offset(Int(n))[] != 0:
             n += 1
     var copy: COpaquePtr = None
     if n > 0:
         var dst = raw_alloc[UInt8](Int(n))
         for i in range(Int(n)):
-            dst[unsafe_offset=i] = src[unsafe_offset=i]
+            dst.unsafe_offset(i)[] = src.unsafe_offset(i)[]
         copy = dst.unsafe_bitcast[NoneType]()
-    userdata1.value().unsafe_bitcast[_PopErrorResult]()[] = _PopErrorResult(status, type, copy, n)
+    deliver(userdata1, userdata2, _PopErrorResult(status, type, copy, n))
 
 
 # Addresses for the `callback` field of each *CallbackInfo struct.

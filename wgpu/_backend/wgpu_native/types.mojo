@@ -3,35 +3,59 @@ wgpu._backend.wgpu_native.types — Low-level C type aliases, enum constants, an
 mirroring webgpu.h for the wgpu-native v27 API.
 """
 
-from wgpu._backend.wgpu_native.cptr import COpaquePtr
-
-
 # ---------------------------------------------------------------------------
 # Opaque handle types (all wgpu objects are pointer-sized)
 # ---------------------------------------------------------------------------
-comptime WGPUAdapterHandle = COpaquePtr
-comptime WGPUBindGroupHandle = COpaquePtr
-comptime WGPUBindGroupLayoutHandle = COpaquePtr
-comptime WGPUBufferHandle = COpaquePtr
-comptime WGPUCommandBufferHandle = COpaquePtr
-comptime WGPUCommandEncoderHandle = COpaquePtr
-comptime WGPUComputePassEncoderHandle = COpaquePtr
-comptime WGPUComputePipelineHandle = COpaquePtr
-comptime WGPUDeviceHandle = COpaquePtr
-comptime WGPUExternalTextureHandle = COpaquePtr
-comptime WGPUInstanceHandle = COpaquePtr
-comptime WGPUPipelineLayoutHandle = COpaquePtr
-comptime WGPUQuerySetHandle = COpaquePtr
-comptime WGPUQueueHandle = COpaquePtr
-comptime WGPURenderBundleHandle = COpaquePtr
-comptime WGPURenderBundleEncoderHandle = COpaquePtr
-comptime WGPURenderPassEncoderHandle = COpaquePtr
-comptime WGPURenderPipelineHandle = COpaquePtr
-comptime WGPUSamplerHandle = COpaquePtr
-comptime WGPUShaderModuleHandle = COpaquePtr
-comptime WGPUSurfaceHandle = COpaquePtr
-comptime WGPUTextureHandle = COpaquePtr
-comptime WGPUTextureViewHandle = COpaquePtr
+from wgpu._backend.wgpu_native.handles import (
+    AdapterHandle,
+    BindGroupHandle,
+    BindGroupLayoutHandle,
+    BufferHandle,
+    CommandBufferHandle,
+    CommandEncoderHandle,
+    ComputePassEncoderHandle,
+    ComputePipelineHandle,
+    DeviceHandle,
+    ExternalTextureHandle,
+    InstanceHandle,
+    PipelineLayoutHandle,
+    QuerySetHandle,
+    QueueHandle,
+    RenderBundleHandle,
+    RenderBundleEncoderHandle,
+    RenderPassEncoderHandle,
+    RenderPipelineHandle,
+    SamplerHandle,
+    ShaderModuleHandle,
+    SurfaceHandle,
+    TextureHandle,
+    TextureViewHandle,
+)
+
+# The C names of the handle types.
+comptime WGPUAdapterHandle = AdapterHandle
+comptime WGPUBindGroupHandle = BindGroupHandle
+comptime WGPUBindGroupLayoutHandle = BindGroupLayoutHandle
+comptime WGPUBufferHandle = BufferHandle
+comptime WGPUCommandBufferHandle = CommandBufferHandle
+comptime WGPUCommandEncoderHandle = CommandEncoderHandle
+comptime WGPUComputePassEncoderHandle = ComputePassEncoderHandle
+comptime WGPUComputePipelineHandle = ComputePipelineHandle
+comptime WGPUDeviceHandle = DeviceHandle
+comptime WGPUExternalTextureHandle = ExternalTextureHandle
+comptime WGPUInstanceHandle = InstanceHandle
+comptime WGPUPipelineLayoutHandle = PipelineLayoutHandle
+comptime WGPUQuerySetHandle = QuerySetHandle
+comptime WGPUQueueHandle = QueueHandle
+comptime WGPURenderBundleHandle = RenderBundleHandle
+comptime WGPURenderBundleEncoderHandle = RenderBundleEncoderHandle
+comptime WGPURenderPassEncoderHandle = RenderPassEncoderHandle
+comptime WGPURenderPipelineHandle = RenderPipelineHandle
+comptime WGPUSamplerHandle = SamplerHandle
+comptime WGPUShaderModuleHandle = ShaderModuleHandle
+comptime WGPUSurfaceHandle = SurfaceHandle
+comptime WGPUTextureHandle = TextureHandle
+comptime WGPUTextureViewHandle = TextureViewHandle
 
 # WGPUBool is uint32_t in C
 comptime WGPUBool = UInt32
@@ -581,131 +605,111 @@ struct WGPUWGSLLanguageFeatureName:
 # Bitflags — structs wrapping UInt64, supporting |, &, ~
 # ---------------------------------------------------------------------------
 
-@fieldwise_init
-struct WGPUBufferUsage(TrivialRegisterPassable):
-    var value: UInt64
+trait BitFlags(TrivialRegisterPassable):
+    """A WGPUFlags (uint64_t) with named bits: the operators of every flag type.
 
-    comptime NONE = WGPUBufferUsage(0)
-    comptime MAP_READ = WGPUBufferUsage(0x0001)
-    comptime MAP_WRITE = WGPUBufferUsage(0x0002)
-    comptime COPY_SRC = WGPUBufferUsage(0x0004)
-    comptime COPY_DST = WGPUBufferUsage(0x0008)
-    comptime INDEX = WGPUBufferUsage(0x0010)
-    comptime VERTEX = WGPUBufferUsage(0x0020)
-    comptime UNIFORM = WGPUBufferUsage(0x0040)
-    comptime STORAGE = WGPUBufferUsage(0x0080)
-    comptime INDIRECT = WGPUBufferUsage(0x0100)
-    comptime QUERY_RESOLVE = WGPUBufferUsage(0x0200)
+    A conforming struct is `var value: UInt64`, its named constants and
+    `bits()`; two flag types do not mix.
+    """
 
-    def __or__(self, rhs: WGPUBufferUsage) -> WGPUBufferUsage:
-        return WGPUBufferUsage(self.value | rhs.value)
+    def __init__(out self, value: UInt64):
+        ...
 
-    def __and__(self, rhs: WGPUBufferUsage) -> WGPUBufferUsage:
-        return WGPUBufferUsage(self.value & rhs.value)
+    def bits(self) -> UInt64:
+        ...
 
-    def __invert__(self) -> WGPUBufferUsage:
-        return WGPUBufferUsage(~self.value)
+    def __or__(self, rhs: Self) -> Self:
+        return Self(self.bits() | rhs.bits())
 
-    def __eq__(self, rhs: WGPUBufferUsage) -> Bool:
-        return self.value == rhs.value
+    def __and__(self, rhs: Self) -> Self:
+        return Self(self.bits() & rhs.bits())
 
-    def contains(self, flag: WGPUBufferUsage) -> Bool:
-        return (self.value & flag.value) == flag.value
+    def __invert__(self) -> Self:
+        """Every bit flipped, also the ones no constant names: for masking with `&`."""
+        return Self(~self.bits())
 
+    def __eq__(self, rhs: Self) -> Bool:
+        return self.bits() == rhs.bits()
 
-@fieldwise_init
-struct WGPUColorWriteMask(TrivialRegisterPassable):
-    var value: UInt64
+    def __ne__(self, rhs: Self) -> Bool:
+        return self.bits() != rhs.bits()
 
-    comptime NONE = WGPUColorWriteMask(0)
-    comptime RED = WGPUColorWriteMask(0x1)
-    comptime GREEN = WGPUColorWriteMask(0x2)
-    comptime BLUE = WGPUColorWriteMask(0x4)
-    comptime ALPHA = WGPUColorWriteMask(0x8)
-    comptime ALL = WGPUColorWriteMask(0xF)
-
-    def __or__(self, rhs: WGPUColorWriteMask) -> WGPUColorWriteMask:
-        return WGPUColorWriteMask(self.value | rhs.value)
-
-    def __and__(self, rhs: WGPUColorWriteMask) -> WGPUColorWriteMask:
-        return WGPUColorWriteMask(self.value & rhs.value)
-
-    def __invert__(self) -> WGPUColorWriteMask:
-        return WGPUColorWriteMask(~self.value)
-
-    def __eq__(self, rhs: WGPUColorWriteMask) -> Bool:
-        return self.value == rhs.value
-
-    def contains(self, flag: WGPUColorWriteMask) -> Bool:
-        return (self.value & flag.value) == flag.value
+    def contains(self, flag: Self) -> Bool:
+        """Whether every bit of `flag` is set."""
+        return (self & flag) == flag
 
 
 @fieldwise_init
-struct WGPUMapMode(TrivialRegisterPassable):
+struct WGPUBufferUsage(BitFlags):
     var value: UInt64
 
-    comptime NONE = WGPUMapMode(0)
-    comptime READ = WGPUMapMode(0x1)
-    comptime WRITE = WGPUMapMode(0x2)
+    comptime NONE = Self(0)
+    comptime MAP_READ = Self(0x0001)
+    comptime MAP_WRITE = Self(0x0002)
+    comptime COPY_SRC = Self(0x0004)
+    comptime COPY_DST = Self(0x0008)
+    comptime INDEX = Self(0x0010)
+    comptime VERTEX = Self(0x0020)
+    comptime UNIFORM = Self(0x0040)
+    comptime STORAGE = Self(0x0080)
+    comptime INDIRECT = Self(0x0100)
+    comptime QUERY_RESOLVE = Self(0x0200)
 
-    def __or__(self, rhs: WGPUMapMode) -> WGPUMapMode:
-        return WGPUMapMode(self.value | rhs.value)
-
-    def __and__(self, rhs: WGPUMapMode) -> WGPUMapMode:
-        return WGPUMapMode(self.value & rhs.value)
-
-    def __eq__(self, rhs: WGPUMapMode) -> Bool:
-        return self.value == rhs.value
-
-    def contains(self, flag: WGPUMapMode) -> Bool:
-        return (self.value & flag.value) == flag.value
+    def bits(self) -> UInt64:
+        return self.value
 
 
 @fieldwise_init
-struct WGPUShaderStage(TrivialRegisterPassable):
+struct WGPUColorWriteMask(BitFlags):
     var value: UInt64
 
-    comptime NONE = WGPUShaderStage(0)
-    comptime VERTEX = WGPUShaderStage(0x1)
-    comptime FRAGMENT = WGPUShaderStage(0x2)
-    comptime COMPUTE = WGPUShaderStage(0x4)
+    comptime NONE = Self(0)
+    comptime RED = Self(0x1)
+    comptime GREEN = Self(0x2)
+    comptime BLUE = Self(0x4)
+    comptime ALPHA = Self(0x8)
+    comptime ALL = Self(0xF)
 
-    def __or__(self, rhs: WGPUShaderStage) -> WGPUShaderStage:
-        return WGPUShaderStage(self.value | rhs.value)
-
-    def __and__(self, rhs: WGPUShaderStage) -> WGPUShaderStage:
-        return WGPUShaderStage(self.value & rhs.value)
-
-    def __eq__(self, rhs: WGPUShaderStage) -> Bool:
-        return self.value == rhs.value
-
-    def contains(self, flag: WGPUShaderStage) -> Bool:
-        return (self.value & flag.value) == flag.value
+    def bits(self) -> UInt64:
+        return self.value
 
 
 @fieldwise_init
-struct WGPUTextureUsage(TrivialRegisterPassable):
+struct WGPUMapMode(BitFlags):
     var value: UInt64
 
-    comptime NONE = WGPUTextureUsage(0)
-    comptime COPY_SRC = WGPUTextureUsage(0x01)
-    comptime COPY_DST = WGPUTextureUsage(0x02)
-    comptime TEXTURE_BINDING = WGPUTextureUsage(0x04)
-    comptime STORAGE_BINDING = WGPUTextureUsage(0x08)
-    comptime RENDER_ATTACHMENT = WGPUTextureUsage(0x10)
-    comptime TRANSIENT_ATTACHMENT = WGPUTextureUsage(0x20)
+    comptime NONE = Self(0)
+    comptime READ = Self(0x1)
+    comptime WRITE = Self(0x2)
 
-    def __or__(self, rhs: WGPUTextureUsage) -> WGPUTextureUsage:
-        return WGPUTextureUsage(self.value | rhs.value)
+    def bits(self) -> UInt64:
+        return self.value
 
-    def __and__(self, rhs: WGPUTextureUsage) -> WGPUTextureUsage:
-        return WGPUTextureUsage(self.value & rhs.value)
 
-    def __invert__(self) -> WGPUTextureUsage:
-        return WGPUTextureUsage(~self.value)
+@fieldwise_init
+struct WGPUShaderStage(BitFlags):
+    var value: UInt64
 
-    def __eq__(self, rhs: WGPUTextureUsage) -> Bool:
-        return self.value == rhs.value
+    comptime NONE = Self(0)
+    comptime VERTEX = Self(0x1)
+    comptime FRAGMENT = Self(0x2)
+    comptime COMPUTE = Self(0x4)
 
-    def contains(self, flag: WGPUTextureUsage) -> Bool:
-        return (self.value & flag.value) == flag.value
+    def bits(self) -> UInt64:
+        return self.value
+
+
+@fieldwise_init
+struct WGPUTextureUsage(BitFlags):
+    var value: UInt64
+
+    comptime NONE = Self(0)
+    comptime COPY_SRC = Self(0x01)
+    comptime COPY_DST = Self(0x02)
+    comptime TEXTURE_BINDING = Self(0x04)
+    comptime STORAGE_BINDING = Self(0x08)
+    comptime RENDER_ATTACHMENT = Self(0x10)
+    comptime TRANSIENT_ATTACHMENT = Self(0x20)
+
+    def bits(self) -> UInt64:
+        return self.value

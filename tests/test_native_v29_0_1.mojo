@@ -81,7 +81,7 @@ def _run_and_read(
     var out = device.create_buffer(OUT_SIZE, WGPUBufferUsage.STORAGE | WGPUBufferUsage.COPY_SRC, False, "out")
     var rb = device.create_buffer(OUT_SIZE, WGPUBufferUsage.MAP_READ | WGPUBufferUsage.COPY_DST, False, "rb")
     var bg_entries: List[WGPUBindGroupEntry] = [
-        WGPUBindGroupEntry(None, UInt32(0), out.handle().raw, UInt64(0), WGPU_WHOLE_SIZE, None, None)
+        WGPUBindGroupEntry(None, UInt32(0), out.handle(), UInt64(0), WGPU_WHOLE_SIZE, None, None)
     ]
     var bg = device.create_bind_group(bgl, bg_entries)
 
@@ -102,7 +102,7 @@ def _run_and_read(
     device.queue_submit(enc^.finish())
 
     var p = rb.map_read(UInt64(0), OUT_SIZE).unsafe_bitcast[UInt32]()
-    var result: List[UInt32] = [p[unsafe_offset=0], p[unsafe_offset=1]]
+    var result: List[UInt32] = [p.unsafe_offset(0)[], p.unsafe_offset(1)[]]
     rb.unmap()
     _ = bgl^
     _ = out^
@@ -161,7 +161,7 @@ def test_clear_texture() raises:
     enc0.copy_texture_to_buffer(tex, rb, UInt64(0), W * 4, UInt32(1), W, UInt32(1))
     device.queue_submit(enc0^.finish())
     var p0 = rb.map_read(UInt64(0), UInt64(W) * 4).unsafe_bitcast[UInt32]()
-    assert_equal(p0[unsafe_offset=0], UInt32(0xABABABAB))
+    assert_equal(p0.unsafe_offset(0)[], UInt32(0xABABABAB))
     rb.unmap()
 
     var enc = device.create_command_encoder("clear")
@@ -170,7 +170,7 @@ def test_clear_texture() raises:
     device.queue_submit(enc^.finish())
     var p = rb.map_read(UInt64(0), UInt64(W) * 4).unsafe_bitcast[UInt32]()
     for i in range(Int(W)):
-        assert_equal(p[unsafe_offset=i], UInt32(0))
+        assert_equal(p.unsafe_offset(i)[], UInt32(0))
     rb.unmap()
     _ = tex^
     _ = device^

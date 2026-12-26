@@ -9,7 +9,6 @@ Run:
     pixi run hello
 """
 
-from wgpu._backend.wgpu_native.cptr import COpaquePtr
 from wgpu.instance import Instance
 from wgpu._backend.wgpu_native.structs import WGPUColor
 from wgpu.rendercanvas import RenderCanvas
@@ -62,7 +61,7 @@ def main() raises:
     var shader = device.create_shader_module_wgsl(WGSL, "hello")
 
     # 4. Build render pipeline (convenience overload handles all boilerplate)
-    var layout = device.create_pipeline_layout(List[COpaquePtr](), "hello_layout")
+    var layout = device.create_pipeline_layout([], "hello_layout")
     var pipeline = device.create_render_pipeline(
         shader, "vs_main", "fs_main",
         canvas.surface_format(), layout,

@@ -6,6 +6,7 @@ from std.memory import OpaquePointer
 from std.ffi import OwnedDLHandle
 from std.sys import size_of
 from std.testing import assert_equal, assert_true
+from wgpu._backend.wgpu_native.types import WGPUAdapterHandle
 from wgpu._backend.wgpu_native.loader import _DynamicLib
 from wgpu._backend.wgpu_native.callbacks import (
     _AdapterResult, _PopErrorResult,
@@ -119,7 +120,7 @@ def main() raises:
             _addr(Pointer(to=adapter_res)), None,
         )
     )
-    assert_equal(Int(adapter_res.adapter.value()), 0xBEEF)
+    assert_equal(Int(adapter_res.adapter.raw.value()), 0xBEEF)
     assert_equal(adapter_res.status, UInt32(42))
     print("  PASS: stored callback via by-value CallbackInfo (adapter shape)")
 
@@ -147,7 +148,7 @@ def main() raises:
     assert_equal(size_of[_CallbackInfo40](), 40)
     assert_equal(lib.call["mojo_probe_cbinfo40_checksum", UInt64](info), UInt64(1) << 32)
 
-    var null_res = _AdapterResult(_addr(Pointer(to=info)), 0)
+    var null_res = _AdapterResult(WGPUAdapterHandle(raw=_addr(Pointer(to=info))), 0)
     lib.call["mojo_probe_dispatch_adapter_null"](
         _CallbackInfo40(None, 1, request_adapter_callback(), _addr(Pointer(to=null_res)), None)
     )

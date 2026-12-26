@@ -40,7 +40,7 @@ struct ComputePipeline(Movable, Boolable):
         return Self(self._lib, self._handle)
 
     def handle(self) -> ComputePipelineHandle:
-        return ComputePipelineHandle(self._handle)
+        return self._handle
 
     def __bool__(self) -> Bool:
         return Bool(self._handle)
@@ -77,7 +77,7 @@ struct RenderPipeline(Movable, Boolable):
         return Self(self._lib, self._handle)
 
     def handle(self) -> RenderPipelineHandle:
-        return RenderPipelineHandle(self._handle)
+        return self._handle
 
     def __bool__(self) -> Bool:
         return Bool(self._handle)

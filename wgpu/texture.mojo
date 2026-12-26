@@ -2,7 +2,7 @@
 Texture and TextureView RAII wrappers.
 """
 
-from wgpu._backend.wgpu_native.cptr import COpaquePtr
+from wgpu._backend.wgpu_native.cptr import CPtr, COpaquePtr
 from std.memory import ArcPointer
 from wgpu._backend.wgpu_native.loader import WGPULib
 from wgpu._backend.wgpu_native.types import WGPUTextureHandle, WGPUTextureViewHandle
@@ -38,7 +38,7 @@ struct TextureView(Movable, Boolable):
         return Self(self._lib, self._handle)
 
     def handle(self) -> TextureViewHandle:
-        return TextureViewHandle(self._handle)
+        return self._handle
 
     def __bool__(self) -> Bool:
         return Bool(self._handle)
@@ -75,7 +75,7 @@ struct Texture(Movable, Boolable):
         return Self(self._lib, self._handle)
 
     def handle(self) -> TextureHandle:
-        return TextureHandle(self._handle)
+        return self._handle
 
     def __bool__(self) -> Bool:
         return Bool(self._handle)
@@ -104,13 +104,13 @@ struct Texture(Movable, Boolable):
     def create_view_default(self) raises -> TextureView:
         var h = self._lib[].texture_create_view(
             self._handle,
-            None,
+            CPtr[WGPUTextureViewDescriptor](None),
         )
         return TextureView(self._lib, h)
 
     def create_view(
         self,
-        desc: Pointer[WGPUTextureViewDescriptor, MutUnsafeUntrackedOrigin],
+        desc: Pointer[WGPUTextureViewDescriptor, _],
     ) raises -> TextureView:
         var h = self._lib[].texture_create_view(self._handle, desc)
         return TextureView(self._lib, h)

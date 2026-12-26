@@ -103,9 +103,9 @@ def test_vec_add_compute() raises:
     device.queue_write_data(buf_b, UInt64(0), b_data)
 
     var bg_entries = List[WGPUBindGroupEntry]()
-    bg_entries.append(WGPUBindGroupEntry(None, UInt32(0), buf_a.handle().raw, UInt64(0), WGPU_WHOLE_SIZE, None, None))
-    bg_entries.append(WGPUBindGroupEntry(None, UInt32(1), buf_b.handle().raw, UInt64(0), WGPU_WHOLE_SIZE, None, None))
-    bg_entries.append(WGPUBindGroupEntry(None, UInt32(2), buf_c.handle().raw, UInt64(0), WGPU_WHOLE_SIZE, None, None))
+    bg_entries.append(WGPUBindGroupEntry(None, UInt32(0), buf_a.handle(), UInt64(0), WGPU_WHOLE_SIZE, None, None))
+    bg_entries.append(WGPUBindGroupEntry(None, UInt32(1), buf_b.handle(), UInt64(0), WGPU_WHOLE_SIZE, None, None))
+    bg_entries.append(WGPUBindGroupEntry(None, UInt32(2), buf_c.handle(), UInt64(0), WGPU_WHOLE_SIZE, None, None))
     var bg = device.create_bind_group(bgl, bg_entries)
     # Required: removing these pins reproducibly crashes in device_create_bind_group
     # due to Mojo ASAP lifetime + raw handles embedded in entry structs.
@@ -128,11 +128,11 @@ def test_vec_add_compute() raises:
 
     var raw = buf_r.map_read(UInt64(0), UInt64(16))
     var result = raw.unsafe_bitcast[Float32]()
-    assert_equal(result[unsafe_offset=0], Float32(11.0))
-    assert_equal(result[unsafe_offset=1], Float32(22.0))
-    assert_equal(result[unsafe_offset=2], Float32(33.0))
-    assert_equal(result[unsafe_offset=3], Float32(44.0))
-    print("GPU vector add result:", result[unsafe_offset=0], result[unsafe_offset=1], result[unsafe_offset=2], result[unsafe_offset=3])
+    assert_equal(result.unsafe_offset(0)[], Float32(11.0))
+    assert_equal(result.unsafe_offset(1)[], Float32(22.0))
+    assert_equal(result.unsafe_offset(2)[], Float32(33.0))
+    assert_equal(result.unsafe_offset(3)[], Float32(44.0))
+    print("GPU vector add result:", result.unsafe_offset(0)[], result.unsafe_offset(1)[], result.unsafe_offset(2)[], result.unsafe_offset(3)[])
 
     buf_r.unmap()
     # Pin: wgpu-native may free device on release; map_read needs it alive

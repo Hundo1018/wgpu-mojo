@@ -3,7 +3,6 @@ Tests for PipelineLayout creation.
 Requires GPU hardware.
 """
 
-from wgpu._backend.wgpu_native.cptr import COpaquePtr
 from std.testing import assert_true
 from wgpu.device import Device
 from wgpu.instance import Instance
@@ -25,7 +24,7 @@ def create_test_device() raises -> Device:
 def test_create_empty_pipeline_layout() raises:
     """PipelineLayout with no bind group layouts should succeed."""
     var device = create_test_device()
-    var pl     = device.create_pipeline_layout(List[COpaquePtr](), "empty_pl")
+    var pl     = device.create_pipeline_layout([], "empty_pl")
     assert_true(pl)
 
 

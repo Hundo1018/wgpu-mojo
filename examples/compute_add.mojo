@@ -122,11 +122,11 @@ def main() raises:
     # ----------------------------------------------------------------
     var bg_entries: List[WGPUBindGroupEntry] = [
         WGPUBindGroupEntry(
-            None, UInt32(0), buf_a.handle().raw, UInt64(0), WGPU_WHOLE_SIZE, None, None),
+            None, UInt32(0), buf_a.handle(), UInt64(0), WGPU_WHOLE_SIZE, None, None),
         WGPUBindGroupEntry(
-            None, UInt32(1), buf_b.handle().raw, UInt64(0), WGPU_WHOLE_SIZE, None, None),
+            None, UInt32(1), buf_b.handle(), UInt64(0), WGPU_WHOLE_SIZE, None, None),
         WGPUBindGroupEntry(
-            None, UInt32(2), buf_c.handle().raw, UInt64(0), WGPU_WHOLE_SIZE, None, None),
+            None, UInt32(2), buf_c.handle(), UInt64(0), WGPU_WHOLE_SIZE, None, None),
     ]
     var bg = device.create_bind_group(bgl, bg_entries)
 
@@ -165,16 +165,16 @@ def main() raises:
     # ----------------------------------------------------------------
     var raw    = buf_r.map_read()
     var result = raw.unsafe_bitcast[Float32]()
-    print("Result[0]:", result[unsafe_offset=0], "expected:", Float32(0.0))
-    print("Result[1]:", result[unsafe_offset=1], "expected:", Float32(3.0))
-    print("Result[N-1]:", result[unsafe_offset=N - 1], "expected:", Float32(Float32(N - 1) * Float32(3.0)))
+    print("Result[0]:", result.unsafe_offset(0)[], "expected:", Float32(0.0))
+    print("Result[1]:", result.unsafe_offset(1)[], "expected:", Float32(3.0))
+    print("Result[N-1]:", result.unsafe_offset(N - 1)[], "expected:", Float32(Float32(N - 1) * Float32(3.0)))
 
     # Validate
     var ok = True
     for i in range(N):
         var expected = Float32(i) * Float32(3.0)
-        if result[unsafe_offset=i] != expected:
-            print("MISMATCH at", i, "got", result[unsafe_offset=i], "expected", expected)
+        if result.unsafe_offset(i)[] != expected:
+            print("MISMATCH at", i, "got", result.unsafe_offset(i)[], "expected", expected)
             ok = False
             break
     if ok:

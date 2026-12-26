@@ -39,7 +39,7 @@ struct BindGroupLayout(Movable, Boolable):
         return Self(self._lib, self._handle)
 
     def handle(self) -> BindGroupLayoutHandle:
-        return BindGroupLayoutHandle(self._handle)
+        return self._handle
 
     def __bool__(self) -> Bool:
         return Bool(self._handle)
@@ -72,7 +72,7 @@ struct BindGroup(Movable, Boolable):
         return Self(self._lib, self._handle)
 
     def handle(self) -> BindGroupHandle:
-        return BindGroupHandle(self._handle)
+        return self._handle
 
     def __bool__(self) -> Bool:
         return Bool(self._handle)

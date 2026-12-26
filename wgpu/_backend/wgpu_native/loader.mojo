@@ -25,7 +25,7 @@ from wgpu._backend.wgpu_native.target import (
     _WGPU_LINK, _WGPU_TARGET, WGPU_LINK_STATIC, WGPU_TARGET_WEB, native_only,
 )
 from wgpu._backend.wgpu_native.callbacks import (
-    CallbackResult, _AdapterResult, _DeviceResult, _MapResult, _WorkDoneResult, _PopErrorResult,
+    CallbackResult, CallbackSlot, _AdapterResult, _DeviceResult, _MapResult, _WorkDoneResult, _PopErrorResult,
     request_adapter_callback, request_device_callback, buffer_map_callback,
     queue_work_done_callback, pop_error_scope_callback,
 )
@@ -61,7 +61,7 @@ from wgpu._backend.wgpu_native.structs import (
     WGPUSamplerDescriptor, WGPUShaderModuleDescriptor,
     WGPUSurfaceDescriptor, WGPUSurfaceCapabilities, WGPUSurfaceConfiguration,
     WGPUSurfaceTexture,
-    WGPUTexelCopyBufferInfo, WGPUTexelCopyTextureInfo,
+    WGPUTexelCopyBufferInfo, WGPUTexelCopyBufferLayout, WGPUTexelCopyTextureInfo,
     WGPUTextureDescriptor, WGPUTextureViewDescriptor,
     WGPULimits, WGPUSupportedFeatures,
     WGPUSupportedWGSLLanguageFeatures,
@@ -314,7 +314,7 @@ struct WGPULib(Movable):
     def get_version(self) -> UInt32:
         return self._wgpu.call["wgpuGetVersion", UInt32]()
 
-    def create_instance(self, desc: CPtr[WGPUInstanceDescriptor]) -> WGPUInstanceHandle:
+    def create_instance(self, desc: Optional[Pointer[WGPUInstanceDescriptor, _]]) -> WGPUInstanceHandle:
         return self._wgpu.call["wgpuCreateInstance", WGPUInstanceHandle](desc)
 
     # ------------------------------------------------------------------
@@ -334,10 +334,9 @@ struct WGPULib(Movable):
     # ------------------------------------------------------------------
     # Non-blocking requests
     #
-    # Each *_start fires a request and returns the heap slot its callback
-    # writes into (status 0 until then). The slot must stay allocated until
-    # done() — the callback writes into it whenever it fires — so whoever holds
-    # it frees it only after that. `pump` lets callbacks run without blocking;
+    # Each *_start fires a request and returns the slot its callback writes
+    # into (status 0 until then). `CallbackSlot` keeps the memory until both
+    # its holder and the callback are finished with it. `pump` lets callbacks run without blocking;
     # `wait_for` blocks (native only: a browser's main thread cannot block,
     # and its callbacks only run once control returns to the event loop).
     # ------------------------------------------------------------------
@@ -355,7 +354,7 @@ struct WGPULib(Movable):
 
     def wait_for[R: CallbackResult](
         self,
-        slot: Pointer[R, MutUnsafeUntrackedOrigin],
+        slot: CallbackSlot[R],
         instance: WGPUInstanceHandle,
         device: WGPUDeviceHandle,
     ) raises:
@@ -366,7 +365,7 @@ struct WGPULib(Movable):
         # A blocking poll returns once the queue is idle, by which point the
         # callback has fired; the bound only turns a lost callback into an error.
         for _ in range(10_000):
-            if slot[].done():
+            if slot.done():
                 return
             self.pump(instance, device, True)
         raise Error("wgpu request never completed (callback did not fire)")
@@ -374,33 +373,30 @@ struct WGPULib(Movable):
     def instance_request_adapter_start(
         self,
         instance: WGPUInstanceHandle,
-        options: CPtr[WGPURequestAdapterOptions],
-    ) -> Pointer[_AdapterResult, MutUnsafeUntrackedOrigin]:
-        var slot = raw_alloc[_AdapterResult](1)
-        slot[] = _AdapterResult.pending()
+        options: Optional[Pointer[WGPURequestAdapterOptions, _]],
+    ) -> CallbackSlot[_AdapterResult]:
+        var slot = CallbackSlot[_AdapterResult]()
         var cb_info = WGPURequestAdapterCallbackInfo(
             None,
             WGPUCallbackMode.AllowSpontaneous,
             request_adapter_callback(),
-            slot.unsafe_bitcast[NoneType](),
-            None,
+            slot.userdata1(),
+            slot.userdata2(),
         )
         _ = self._wgpu.call["wgpuInstanceRequestAdapter", WGPUFuture](
             instance, options, cb_info
         )
-        return slot
+        return slot^
 
     def instance_request_adapter_sync(
         self,
         instance: WGPUInstanceHandle,
-        options: Pointer[WGPURequestAdapterOptions, MutUnsafeUntrackedOrigin],
+        options: Pointer[WGPURequestAdapterOptions, _],
     ) raises -> _AdapterResult:
         """Request an adapter and block until it arrives."""
         var slot = self.instance_request_adapter_start(instance, options)
         self.wait_for(slot, instance, None)
-        var r = slot[]
-        slot.unsafe_free()
-        return r
+        return slot.result()
 
     def instance_process_events(self, instance: WGPUInstanceHandle):
         self._wgpu.call["wgpuInstanceProcessEvents"](instance)
@@ -408,7 +404,7 @@ struct WGPULib(Movable):
     def instance_create_surface(
         self,
         instance: WGPUInstanceHandle,
-        desc: Pointer[WGPUSurfaceDescriptor, MutUnsafeUntrackedOrigin],
+        desc: Pointer[WGPUSurfaceDescriptor, _],
     ) -> WGPUSurfaceHandle:
         return self._wgpu.call["wgpuInstanceCreateSurface", WGPUSurfaceHandle](
             instance, desc
@@ -428,52 +424,49 @@ struct WGPULib(Movable):
         self,
         instance: WGPUInstanceHandle,
         adapter: WGPUAdapterHandle,
-        desc: Pointer[WGPUDeviceDescriptor, MutUnsafeUntrackedOrigin],
+        desc: Pointer[WGPUDeviceDescriptor, _],
     ) raises -> _DeviceResult:
         """Request a device and block until it arrives."""
         var slot = self.adapter_request_device_start(adapter, desc)
         self.wait_for(slot, instance, None)
-        var r = slot[]
-        slot.unsafe_free()
-        return r
+        return slot.result()
 
     def adapter_request_device_start(
         self,
         adapter: WGPUAdapterHandle,
-        desc: CPtr[WGPUDeviceDescriptor],
-    ) -> Pointer[_DeviceResult, MutUnsafeUntrackedOrigin]:
-        var slot = raw_alloc[_DeviceResult](1)
-        slot[] = _DeviceResult.pending()
+        desc: Optional[Pointer[WGPUDeviceDescriptor, _]],
+    ) -> CallbackSlot[_DeviceResult]:
+        var slot = CallbackSlot[_DeviceResult]()
         var cb_info = WGPURequestDeviceCallbackInfo(
             None,
             WGPUCallbackMode.AllowSpontaneous,
             request_device_callback(),
-            slot.unsafe_bitcast[NoneType](),
-            None,
+            slot.userdata1(),
+            slot.userdata2(),
         )
         _ = self._wgpu.call["wgpuAdapterRequestDevice", WGPUFuture](
             adapter, desc, cb_info
         )
-        return slot
+        return slot^
 
     def adapter_get_info(
         self,
         adapter: WGPUAdapterHandle,
-        info: Pointer[WGPUAdapterInfo, MutUnsafeUntrackedOrigin],
+        info: Pointer[WGPUAdapterInfo, _],
     ) -> UInt32:
         return self._wgpu.call["wgpuAdapterGetInfo", UInt32](adapter, info)
 
     def adapter_get_limits(
         self,
         adapter: WGPUAdapterHandle,
-        limits: Pointer[WGPULimits, MutUnsafeUntrackedOrigin],
+        limits: Pointer[WGPULimits, _],
     ) -> UInt32:
         return self._wgpu.call["wgpuAdapterGetLimits", UInt32](adapter, limits)
 
     def adapter_get_features(
         self,
         adapter: WGPUAdapterHandle,
-        features: Pointer[WGPUSupportedFeatures, MutUnsafeUntrackedOrigin],
+        features: Pointer[WGPUSupportedFeatures, _],
     ):
         self._wgpu.call["wgpuAdapterGetFeatures"](adapter, features)
 
@@ -496,14 +489,14 @@ struct WGPULib(Movable):
     def device_create_buffer(
         self,
         device: WGPUDeviceHandle,
-        desc: Pointer[WGPUBufferDescriptor, MutUnsafeUntrackedOrigin],
+        desc: Pointer[WGPUBufferDescriptor, _],
     ) -> WGPUBufferHandle:
         return self._wgpu.call["wgpuDeviceCreateBuffer", WGPUBufferHandle](device, desc)
 
     def device_create_command_encoder(
         self,
         device: WGPUDeviceHandle,
-        desc: CPtr[WGPUCommandEncoderDescriptor],
+        desc: Optional[Pointer[WGPUCommandEncoderDescriptor, _]],
     ) -> WGPUCommandEncoderHandle:
         return self._wgpu.call["wgpuDeviceCreateCommandEncoder", WGPUCommandEncoderHandle](
             device, desc
@@ -512,7 +505,7 @@ struct WGPULib(Movable):
     def device_create_compute_pipeline(
         self,
         device: WGPUDeviceHandle,
-        desc: Pointer[WGPUComputePipelineDescriptor, MutUnsafeUntrackedOrigin],
+        desc: Pointer[WGPUComputePipelineDescriptor, _],
     ) -> WGPUComputePipelineHandle:
         return self._wgpu.call["wgpuDeviceCreateComputePipeline", WGPUComputePipelineHandle](
             device, desc
@@ -521,7 +514,7 @@ struct WGPULib(Movable):
     def device_create_render_pipeline(
         self,
         device: WGPUDeviceHandle,
-        desc: Pointer[WGPURenderPipelineDescriptor, MutUnsafeUntrackedOrigin],
+        desc: Pointer[WGPURenderPipelineDescriptor, _],
     ) -> WGPURenderPipelineHandle:
         return self._wgpu.call["wgpuDeviceCreateRenderPipeline", WGPURenderPipelineHandle](
             device, desc
@@ -530,7 +523,7 @@ struct WGPULib(Movable):
     def device_create_shader_module(
         self,
         device: WGPUDeviceHandle,
-        desc: Pointer[WGPUShaderModuleDescriptor, MutUnsafeUntrackedOrigin],
+        desc: Pointer[WGPUShaderModuleDescriptor, _],
     ) -> WGPUShaderModuleHandle:
         return self._wgpu.call["wgpuDeviceCreateShaderModule", WGPUShaderModuleHandle](
             device, desc
@@ -539,7 +532,7 @@ struct WGPULib(Movable):
     def device_create_shader_module_trusted(
         self,
         device: WGPUDeviceHandle,
-        desc: Pointer[WGPUShaderModuleDescriptor, MutUnsafeUntrackedOrigin],
+        desc: Pointer[WGPUShaderModuleDescriptor, _],
         runtime_checks: UInt64,  # WGPUShaderRuntimeChecks
     ) -> WGPUShaderModuleHandle:
         """Create a shader module with chosen runtime checks (wgpu-native v29.0.1.1+)."""
@@ -550,14 +543,14 @@ struct WGPULib(Movable):
     def device_create_bind_group(
         self,
         device: WGPUDeviceHandle,
-        desc: Pointer[WGPUBindGroupDescriptor, MutUnsafeUntrackedOrigin],
+        desc: Pointer[WGPUBindGroupDescriptor, _],
     ) -> WGPUBindGroupHandle:
         return self._wgpu.call["wgpuDeviceCreateBindGroup", WGPUBindGroupHandle](device, desc)
 
     def device_create_bind_group_layout(
         self,
         device: WGPUDeviceHandle,
-        desc: Pointer[WGPUBindGroupLayoutDescriptor, MutUnsafeUntrackedOrigin],
+        desc: Pointer[WGPUBindGroupLayoutDescriptor, _],
     ) -> WGPUBindGroupLayoutHandle:
         return self._wgpu.call["wgpuDeviceCreateBindGroupLayout", WGPUBindGroupLayoutHandle](
             device, desc
@@ -566,7 +559,7 @@ struct WGPULib(Movable):
     def device_create_pipeline_layout(
         self,
         device: WGPUDeviceHandle,
-        desc: Pointer[WGPUPipelineLayoutDescriptor, MutUnsafeUntrackedOrigin],
+        desc: Pointer[WGPUPipelineLayoutDescriptor, _],
     ) -> WGPUPipelineLayoutHandle:
         return self._wgpu.call["wgpuDeviceCreatePipelineLayout", WGPUPipelineLayoutHandle](
             device, desc
@@ -575,21 +568,21 @@ struct WGPULib(Movable):
     def device_create_sampler(
         self,
         device: WGPUDeviceHandle,
-        desc: CPtr[WGPUSamplerDescriptor],
+        desc: Optional[Pointer[WGPUSamplerDescriptor, _]],
     ) -> WGPUSamplerHandle:
         return self._wgpu.call["wgpuDeviceCreateSampler", WGPUSamplerHandle](device, desc)
 
     def device_create_texture(
         self,
         device: WGPUDeviceHandle,
-        desc: Pointer[WGPUTextureDescriptor, MutUnsafeUntrackedOrigin],
+        desc: Pointer[WGPUTextureDescriptor, _],
     ) -> WGPUTextureHandle:
         return self._wgpu.call["wgpuDeviceCreateTexture", WGPUTextureHandle](device, desc)
 
     def device_create_query_set(
         self,
         device: WGPUDeviceHandle,
-        desc: Pointer[WGPUQuerySetDescriptor, MutUnsafeUntrackedOrigin],
+        desc: Pointer[WGPUQuerySetDescriptor, _],
     ) -> WGPUQuerySetHandle:
         return self._wgpu.call["wgpuDeviceCreateQuerySet", WGPUQuerySetHandle](device, desc)
 
@@ -599,7 +592,7 @@ struct WGPULib(Movable):
     def device_get_limits(
         self,
         device: WGPUDeviceHandle,
-        limits: Pointer[WGPULimits, MutUnsafeUntrackedOrigin],
+        limits: Pointer[WGPULimits, _],
     ) -> UInt32:
         return self._wgpu.call["wgpuDeviceGetLimits", UInt32](device, limits)
 
@@ -657,9 +650,7 @@ struct WGPULib(Movable):
         """Map a buffer and block until mapping is complete. Returns status."""
         var slot = self.buffer_map_start(buffer, mode, offset, size)
         self.wait_for(slot, instance, device)
-        var status = slot[].status
-        slot.unsafe_free()
-        return status
+        return slot.result().status
 
     def buffer_map_start(
         self,
@@ -667,20 +658,19 @@ struct WGPULib(Movable):
         mode: UInt64,
         offset: UInt,
         size: UInt,
-    ) -> Pointer[_MapResult, MutUnsafeUntrackedOrigin]:
-        var slot = raw_alloc[_MapResult](1)
-        slot[] = _MapResult.pending()
+    ) -> CallbackSlot[_MapResult]:
+        var slot = CallbackSlot[_MapResult]()
         var cb_info = WGPUBufferMapCallbackInfo(
             None,
             WGPUCallbackMode.AllowSpontaneous,
             buffer_map_callback(),
-            slot.unsafe_bitcast[NoneType](),
-            None,
+            slot.userdata1(),
+            slot.userdata2(),
         )
         _ = self._wgpu.call["wgpuBufferMapAsync", WGPUFuture](
             buffer, mode, offset, size, cb_info
         )
-        return slot
+        return slot^
 
     def buffer_get_mapped_range(
         self,
@@ -723,7 +713,7 @@ struct WGPULib(Movable):
     def command_encoder_begin_compute_pass(
         self,
         encoder: WGPUCommandEncoderHandle,
-        desc: CPtr[WGPUComputePassDescriptor],
+        desc: Optional[Pointer[WGPUComputePassDescriptor, _]],
     ) -> WGPUComputePassEncoderHandle:
         return self._wgpu.call["wgpuCommandEncoderBeginComputePass", WGPUComputePassEncoderHandle](
             encoder, desc
@@ -732,7 +722,7 @@ struct WGPULib(Movable):
     def command_encoder_begin_render_pass(
         self,
         encoder: WGPUCommandEncoderHandle,
-        desc: Pointer[WGPURenderPassDescriptor, MutUnsafeUntrackedOrigin],
+        desc: Pointer[WGPURenderPassDescriptor, _],
     ) -> WGPURenderPassEncoderHandle:
         return self._wgpu.call["wgpuCommandEncoderBeginRenderPass", WGPURenderPassEncoderHandle](
             encoder, desc
@@ -754,18 +744,18 @@ struct WGPULib(Movable):
     def command_encoder_copy_buffer_to_texture(
         self,
         encoder: WGPUCommandEncoderHandle,
-        src: Pointer[WGPUTexelCopyBufferInfo, MutUnsafeUntrackedOrigin],
-        dst: Pointer[WGPUTexelCopyTextureInfo, MutUnsafeUntrackedOrigin],
-        size: Pointer[WGPUExtent3D, MutUnsafeUntrackedOrigin],
+        src: Pointer[WGPUTexelCopyBufferInfo, _],
+        dst: Pointer[WGPUTexelCopyTextureInfo, _],
+        size: Pointer[WGPUExtent3D, _],
     ):
         self._wgpu.call["wgpuCommandEncoderCopyBufferToTexture"](encoder, src, dst, size)
 
     def command_encoder_copy_texture_to_buffer(
         self,
         encoder: WGPUCommandEncoderHandle,
-        src: Pointer[WGPUTexelCopyTextureInfo, MutUnsafeUntrackedOrigin],
-        dst: Pointer[WGPUTexelCopyBufferInfo, MutUnsafeUntrackedOrigin],
-        size: Pointer[WGPUExtent3D, MutUnsafeUntrackedOrigin],
+        src: Pointer[WGPUTexelCopyTextureInfo, _],
+        dst: Pointer[WGPUTexelCopyBufferInfo, _],
+        size: Pointer[WGPUExtent3D, _],
     ):
         self._wgpu.call["wgpuCommandEncoderCopyTextureToBuffer"](encoder, src, dst, size)
 
@@ -782,7 +772,7 @@ struct WGPULib(Movable):
         self,
         encoder: WGPUCommandEncoderHandle,
         texture: WGPUTextureHandle,
-        subresource_range: Pointer[WGPUImageSubresourceRange, MutUnsafeUntrackedOrigin],
+        subresource_range: Pointer[WGPUImageSubresourceRange, _],
     ):
         """Clear a texture range (wgpu-native v29.0.1.1+; needs the ClearTexture feature)."""
         self._wgpu.call["wgpuCommandEncoderClearTexture"](encoder, texture, subresource_range)
@@ -803,7 +793,7 @@ struct WGPULib(Movable):
     def command_encoder_finish(
         self,
         encoder: WGPUCommandEncoderHandle,
-        desc: CPtr[WGPUCommandBufferDescriptor],
+        desc: Optional[Pointer[WGPUCommandBufferDescriptor, _]],
     ) -> WGPUCommandBufferHandle:
         return self._wgpu.call["wgpuCommandEncoderFinish", WGPUCommandBufferHandle](
             encoder, desc
@@ -986,7 +976,7 @@ struct WGPULib(Movable):
         self,
         queue: WGPUQueueHandle,
         count: UInt,
-        commands: Pointer[WGPUCommandBufferHandle, MutUnsafeUntrackedOrigin],
+        commands: Pointer[WGPUCommandBufferHandle, _],
     ):
         self._wgpu.call["wgpuQueueSubmit"](queue, count, commands)
 
@@ -995,7 +985,7 @@ struct WGPULib(Movable):
         queue: WGPUQueueHandle,
         buffer: WGPUBufferHandle,
         offset: UInt64,
-        data: COpaquePtr,
+        data: Pointer[NoneType, _],
         size: UInt,
     ):
         self._wgpu.call["wgpuQueueWriteBuffer"](queue, buffer, offset, data, size)
@@ -1003,12 +993,12 @@ struct WGPULib(Movable):
     def queue_write_texture(
         self,
         queue: WGPUQueueHandle,
-        destination: COpaquePtr,
-        data: COpaquePtr,
+        destination: Pointer[WGPUTexelCopyTextureInfo, _],
+        data: Pointer[NoneType, _],
         data_size: UInt,
-        data_layout: COpaquePtr,
-        write_size: COpaquePtr,
-    ) :
+        data_layout: Pointer[WGPUTexelCopyBufferLayout, _],
+        write_size: Pointer[WGPUExtent3D, _],
+    ):
         self._wgpu.call["wgpuQueueWriteTexture"](
             queue, destination, data, data_size, data_layout, write_size
         )
@@ -1026,7 +1016,7 @@ struct WGPULib(Movable):
     def texture_create_view(
         self,
         texture: WGPUTextureHandle,
-        desc: CPtr[WGPUTextureViewDescriptor],
+        desc: Optional[Pointer[WGPUTextureViewDescriptor, _]],
     ) -> WGPUTextureViewHandle:
         return self._wgpu.call["wgpuTextureCreateView", WGPUTextureViewHandle](texture, desc)
 
@@ -1135,21 +1125,21 @@ struct WGPULib(Movable):
         self,
         surface: WGPUSurfaceHandle,
         adapter: WGPUAdapterHandle,
-        caps: Pointer[WGPUSurfaceCapabilities, MutUnsafeUntrackedOrigin],
+        caps: Pointer[WGPUSurfaceCapabilities, _],
     ) -> UInt32:
         return self._wgpu.call["wgpuSurfaceGetCapabilities", UInt32](surface, adapter, caps)
 
     def surface_configure(
         self,
         surface: WGPUSurfaceHandle,
-        config: Pointer[WGPUSurfaceConfiguration, MutUnsafeUntrackedOrigin],
+        config: Pointer[WGPUSurfaceConfiguration, _],
     ):
         self._wgpu.call["wgpuSurfaceConfigure"](surface, config)
 
     def surface_get_current_texture(
         self,
         surface: WGPUSurfaceHandle,
-        surface_texture: Pointer[WGPUSurfaceTexture, MutUnsafeUntrackedOrigin],
+        surface_texture: Pointer[WGPUSurfaceTexture, _],
     ):
         self._wgpu.call["wgpuSurfaceGetCurrentTexture"](surface, surface_texture)
 
@@ -1183,9 +1173,9 @@ struct WGPULib(Movable):
 
     def log_take(
         self,
-        out_text: Pointer[UInt8, MutUnsafeUntrackedOrigin],
+        out_text: Pointer[UInt8, _],
         cap: UInt,
-        out_level: Pointer[UInt32, MutUnsafeUntrackedOrigin],
+        out_level: Pointer[UInt32, _],
     ) -> Int32:
         return self._cb.call["wgpu_mojo_log_take", Int32](out_text, cap, out_level)
 
@@ -1208,13 +1198,13 @@ struct WGPULib(Movable):
 
     def supported_features_free(
         self,
-        features: Pointer[WGPUSupportedFeatures, MutUnsafeUntrackedOrigin],
+        features: Pointer[WGPUSupportedFeatures, _],
     ):
         self._wgpu.call["wgpuSupportedFeaturesFreeMembers"](features[])
 
     def surface_capabilities_free(
         self,
-        caps: Pointer[WGPUSurfaceCapabilities, MutUnsafeUntrackedOrigin],
+        caps: Pointer[WGPUSurfaceCapabilities, _],
     ):
         self._wgpu.call["wgpuSurfaceCapabilitiesFreeMembers"](caps[])
 
@@ -1224,7 +1214,7 @@ struct WGPULib(Movable):
 
     def get_instance_limits(
         self,
-        limits: Pointer[WGPUInstanceLimits, MutUnsafeUntrackedOrigin],
+        limits: Pointer[WGPUInstanceLimits, _],
     ) -> UInt32:   # WGPUStatus
         return self._wgpu.call["wgpuGetInstanceLimits", UInt32](limits)
 
@@ -1235,7 +1225,7 @@ struct WGPULib(Movable):
     def device_get_features(
         self,
         device: WGPUDeviceHandle,
-        features: Pointer[WGPUSupportedFeatures, MutUnsafeUntrackedOrigin],
+        features: Pointer[WGPUSupportedFeatures, _],
     ):
         self._wgpu.call["wgpuDeviceGetFeatures"](device, features)
 
@@ -1248,25 +1238,24 @@ struct WGPULib(Movable):
 
     def device_pop_error_scope_start(
         self, device: WGPUDeviceHandle
-    ) -> Pointer[_PopErrorResult, MutUnsafeUntrackedOrigin]:
-        var slot = raw_alloc[_PopErrorResult](1)
-        slot[] = _PopErrorResult.pending()
+    ) -> CallbackSlot[_PopErrorResult]:
+        var slot = CallbackSlot[_PopErrorResult]()
         self.device_pop_error_scope(
             device,
             WGPUPopErrorScopeCallbackInfo(
                 None,
                 WGPUCallbackMode.AllowSpontaneous,
                 pop_error_scope_callback(),
-                slot.unsafe_bitcast[NoneType](),
-                None,
+                slot.userdata1(),
+                slot.userdata2(),
             ),
         )
-        return slot
+        return slot^
 
     def device_create_render_bundle_encoder(
         self,
         device: WGPUDeviceHandle,
-        desc: Pointer[WGPURenderBundleEncoderDescriptor, MutUnsafeUntrackedOrigin],
+        desc: Pointer[WGPURenderBundleEncoderDescriptor, _],
     ) -> WGPURenderBundleEncoderHandle:
         return self._wgpu.call["wgpuDeviceCreateRenderBundleEncoder", WGPURenderBundleEncoderHandle](
             device, desc
@@ -1283,9 +1272,9 @@ struct WGPULib(Movable):
     def command_encoder_copy_texture_to_texture(
         self,
         encoder: WGPUCommandEncoderHandle,
-        src: Pointer[WGPUTexelCopyTextureInfo, MutUnsafeUntrackedOrigin],
-        dst: Pointer[WGPUTexelCopyTextureInfo, MutUnsafeUntrackedOrigin],
-        size: Pointer[WGPUExtent3D, MutUnsafeUntrackedOrigin],
+        src: Pointer[WGPUTexelCopyTextureInfo, _],
+        dst: Pointer[WGPUTexelCopyTextureInfo, _],
+        size: Pointer[WGPUExtent3D, _],
     ):
         self._wgpu.call["wgpuCommandEncoderCopyTextureToTexture"](encoder, src, dst, size)
 
@@ -1369,7 +1358,7 @@ struct WGPULib(Movable):
         self,
         pass_enc: WGPURenderPassEncoderHandle,
         bundle_count: UInt,
-        bundles: Pointer[WGPURenderBundleHandle, MutUnsafeUntrackedOrigin],
+        bundles: Pointer[WGPURenderBundleHandle, _],
     ):
         self._wgpu.call["wgpuRenderPassEncoderExecuteBundles"](pass_enc, bundle_count, bundles)
 
@@ -1407,32 +1396,24 @@ struct WGPULib(Movable):
         device: WGPUDeviceHandle,
         queue: WGPUQueueHandle,
     ) raises -> UInt32:
-        """Block until submitted queue work is done. Returns status.
-
-        The slot is freed only once the callback has fired: freeing it after a
-        non-blocking pump (what this once did) let the callback write into
-        freed memory.
-        """
+        """Block until submitted queue work is done. Returns status."""
         var slot = self.queue_on_submitted_work_done_start(queue)
         self.wait_for(slot, instance, device)
-        var status = slot[].status
-        slot.unsafe_free()
-        return status
+        return slot.result().status
 
     def queue_on_submitted_work_done_start(
         self, queue: WGPUQueueHandle
-    ) -> Pointer[_WorkDoneResult, MutUnsafeUntrackedOrigin]:
-        var slot = raw_alloc[_WorkDoneResult](1)
-        slot[] = _WorkDoneResult.pending()
+    ) -> CallbackSlot[_WorkDoneResult]:
+        var slot = CallbackSlot[_WorkDoneResult]()
         var cb_info = WGPUQueueWorkDoneCallbackInfo(
             None,
             WGPUCallbackMode.AllowSpontaneous,
             queue_work_done_callback(),
-            slot.unsafe_bitcast[NoneType](),
-            None,
+            slot.userdata1(),
+            slot.userdata2(),
         )
         _ = self._wgpu.call["wgpuQueueOnSubmittedWorkDone", WGPUFuture](queue, cb_info)
-        return slot
+        return slot^
 
     # ------------------------------------------------------------------
     # Missing Texture methods
@@ -1581,7 +1562,7 @@ struct WGPULib(Movable):
     def render_bundle_encoder_finish(
         self,
         encoder: WGPURenderBundleEncoderHandle,
-        desc: CPtr[WGPURenderBundleDescriptor],
+        desc: Optional[Pointer[WGPURenderBundleDescriptor, _]],
     ) -> WGPURenderBundleHandle:
         return self._wgpu.call["wgpuRenderBundleEncoderFinish", WGPURenderBundleHandle](
             encoder, desc
@@ -1672,7 +1653,7 @@ struct WGPULib(Movable):
         self,
         queue: WGPUQueueHandle,
         count: UInt,
-        commands: Pointer[WGPUCommandBufferHandle, MutUnsafeUntrackedOrigin],
+        commands: Pointer[WGPUCommandBufferHandle, _],
     ) -> UInt64:
         return self._wgpu.call["wgpuQueueSubmitForIndex", UInt64](queue, count, commands)
 

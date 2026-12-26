@@ -34,7 +34,7 @@ def test_create_staging_buffer_mapped() raises:
     var usage  = WGPUBufferUsage.MAP_WRITE | WGPUBufferUsage.COPY_SRC
     var buf = device.create_buffer(UInt64(64), usage, True, "staging")
     assert_true(buf)
-    var ptr = device._lib[].buffer_get_mapped_range(buf.handle().raw, UInt(0), UInt(64))
+    var ptr = device._lib[].buffer_get_mapped_range(buf.handle(), UInt(0), UInt(64))
     assert_true(Bool(ptr))
     buf.unmap()
 
@@ -56,12 +56,12 @@ def test_queue_write_and_map_read_buffer() raises:
 
     # Upload data
     with AllocGuard[Float32](4) as data:
-        data[unsafe_offset=0] = Float32(1.0)
-        data[unsafe_offset=1] = Float32(2.0)
-        data[unsafe_offset=2] = Float32(3.0)
-        data[unsafe_offset=3] = Float32(4.0)
+        data.unsafe_offset(0)[] = Float32(1.0)
+        data.unsafe_offset(1)[] = Float32(2.0)
+        data.unsafe_offset(2)[] = Float32(3.0)
+        data.unsafe_offset(3)[] = Float32(4.0)
         device._lib[].queue_write_buffer(
-            device.queue().raw, gpu_buf.handle().raw, UInt64(0),
+            device.queue(), gpu_buf.handle(), UInt64(0),
             data.unsafe_bitcast[NoneType](), UInt(16)
         )
 
@@ -77,10 +77,10 @@ def test_queue_write_and_map_read_buffer() raises:
     # Map readback and verify
     var raw = read_buf.map_read()
     var result = raw.unsafe_bitcast[Float32]()
-    assert_equal(result[unsafe_offset=0], Float32(1.0))
-    assert_equal(result[unsafe_offset=1], Float32(2.0))
-    assert_equal(result[unsafe_offset=2], Float32(3.0))
-    assert_equal(result[unsafe_offset=3], Float32(4.0))
+    assert_equal(result.unsafe_offset(0)[], Float32(1.0))
+    assert_equal(result.unsafe_offset(1)[], Float32(2.0))
+    assert_equal(result.unsafe_offset(2)[], Float32(3.0))
+    assert_equal(result.unsafe_offset(3)[], Float32(4.0))
 
     read_buf.unmap()
     # Pin: wgpu-native may free device on release; map_read needs it alive
@@ -97,7 +97,7 @@ def test_queue_on_submitted_work_done_waits() raises:
     enc.copy_buffer_to_buffer(src, UInt64(0), dst, UInt64(0), n)
     device.queue_submit(enc^.finish())
     var status = device._lib[].queue_on_submitted_work_done_sync(
-        device._instance, device.handle().raw, device.queue().raw
+        device._instance, device.handle(), device.queue()
     )
     assert_equal(status, WGPUQueueWorkDoneStatus.Success)
     _ = src^

@@ -35,8 +35,8 @@ def test_null_pointers() raises:
 def test_raw_alloc() raises:
     var p = raw_alloc[Int](4)
     for i in range(4):
-        p[unsafe_offset=i] = i * 11
-    assert_equal(p[unsafe_offset=3], 33)
+        p.unsafe_offset(i)[] = i * 11
+    assert_equal(p.unsafe_offset(3)[], 33)
     p.unsafe_free()
 
 

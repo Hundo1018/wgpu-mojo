@@ -95,7 +95,7 @@ struct RenderCanvas(Movable):
             surface = adapter.create_surface_xlib(x11_disp, x11_win)
 
         # Configure surface (pick format, set up swapchain).
-        surface.configure(adapter.handle(), device.handle().raw, UInt32(width), UInt32(height))
+        surface.configure(adapter.handle(), device.handle(), UInt32(width), UInt32(height))
         # except:
         #     glfw.destroy_window(window)
         #     glfw.terminate()

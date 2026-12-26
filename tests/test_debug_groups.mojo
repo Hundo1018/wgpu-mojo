@@ -31,7 +31,7 @@ def test_command_encoder_debug_groups() raises:
     enc.pop_debug_group()
     enc.pop_debug_group()
     var cmd = enc^.finish()
-    assert_true(cmd.raw() != None)
+    assert_true(cmd.handle())
 
 
 def test_compute_pass_debug_groups() raises:
@@ -44,7 +44,7 @@ def test_compute_pass_debug_groups() raises:
     cpass.pop_debug_group()
     cpass^.end()
     var cmd = enc^.finish()
-    assert_true(cmd.raw() != None)
+    assert_true(cmd.handle())
 
 
 def test_render_pass_debug_groups() raises:
@@ -62,13 +62,13 @@ def test_render_pass_debug_groups() raises:
 
     var enc = device.create_command_encoder()
     var color_att_p = raw_alloc[WGPURenderPassColorAttachment](1)
-    color_att_p[unsafe_offset=0] = WGPURenderPassColorAttachment(
-        None, view.handle().raw, UInt32(0xFFFFFFFF), None,
+    color_att_p.unsafe_offset(0)[] = WGPURenderPassColorAttachment(
+        None, view.handle(), UInt32(0xFFFFFFFF), None,
         UInt32(1), UInt32(1),  # Clear, Store
         WGPUColor(Float64(0.0), Float64(0.0), Float64(0.0), Float64(1.0)),
     )
     var rp_desc_p = raw_alloc[WGPURenderPassDescriptor](1)
-    rp_desc_p[unsafe_offset=0] = WGPURenderPassDescriptor(
+    rp_desc_p.unsafe_offset(0)[] = WGPURenderPassDescriptor(
         None, WGPUStringView.null_view(),
         UInt(1), color_att_p,
         None,
@@ -76,7 +76,7 @@ def test_render_pass_debug_groups() raises:
         None,
     )
     var rpass = enc.begin_render_pass(rp_desc_p)
-    # Required: view.handle().raw is embedded in color attachment descriptor.
+    # Required: view.handle() is embedded in color attachment descriptor.
     # Removing this pin reproducibly crashes in command_encoder_begin_render_pass.
     _ = view^
     rpass.push_debug_group("render_group")
@@ -86,7 +86,7 @@ def test_render_pass_debug_groups() raises:
     color_att_p.unsafe_free()
     rp_desc_p.unsafe_free()
     var cmd = enc^.finish()
-    assert_true(cmd.raw() != None)
+    assert_true(cmd.handle())
 
 
 def main() raises:

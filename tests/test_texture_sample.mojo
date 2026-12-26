@@ -127,10 +127,10 @@ def test_sampled_texture_pipeline_creation() raises:
 
     var bg_entries: List[WGPUBindGroupEntry] = [
         WGPUBindGroupEntry(
-            None, UInt32(0), None, UInt64(0), UInt64(0), None, view.handle().raw
+            None, UInt32(0), None, UInt64(0), UInt64(0), None, view.handle()
         ),
         WGPUBindGroupEntry(
-            None, UInt32(1), None, UInt64(0), UInt64(0), sampler.handle().raw, None
+            None, UInt32(1), None, UInt64(0), UInt64(0), sampler.handle(), None
         ),
     ]
     var bg = device.create_bind_group(bgl, bg_entries)
@@ -193,25 +193,25 @@ def test_offscreen_render_texture_readback() raises:
     var raw = readback.map_read()
     var pixels = raw.unsafe_bitcast[UInt8]()
 
-    assert_true(pixels[unsafe_offset=0] == UInt8(0))
-    assert_true(pixels[unsafe_offset=1] == UInt8(255))
-    assert_true(pixels[unsafe_offset=2] == UInt8(0))
-    assert_true(pixels[unsafe_offset=3] == UInt8(255))
+    assert_true(pixels.unsafe_offset(0)[] == UInt8(0))
+    assert_true(pixels.unsafe_offset(1)[] == UInt8(255))
+    assert_true(pixels.unsafe_offset(2)[] == UInt8(0))
+    assert_true(pixels.unsafe_offset(3)[] == UInt8(255))
 
-    assert_true(pixels[unsafe_offset=4] == UInt8(0))
-    assert_true(pixels[unsafe_offset=5] == UInt8(255))
-    assert_true(pixels[unsafe_offset=6] == UInt8(0))
-    assert_true(pixels[unsafe_offset=7] == UInt8(255))
+    assert_true(pixels.unsafe_offset(4)[] == UInt8(0))
+    assert_true(pixels.unsafe_offset(5)[] == UInt8(255))
+    assert_true(pixels.unsafe_offset(6)[] == UInt8(0))
+    assert_true(pixels.unsafe_offset(7)[] == UInt8(255))
 
-    assert_true(pixels[unsafe_offset=256] == UInt8(0))
-    assert_true(pixels[unsafe_offset=257] == UInt8(255))
-    assert_true(pixels[unsafe_offset=258] == UInt8(0))
-    assert_true(pixels[unsafe_offset=259] == UInt8(255))
+    assert_true(pixels.unsafe_offset(256)[] == UInt8(0))
+    assert_true(pixels.unsafe_offset(257)[] == UInt8(255))
+    assert_true(pixels.unsafe_offset(258)[] == UInt8(0))
+    assert_true(pixels.unsafe_offset(259)[] == UInt8(255))
 
-    assert_true(pixels[unsafe_offset=260] == UInt8(0))
-    assert_true(pixels[unsafe_offset=261] == UInt8(255))
-    assert_true(pixels[unsafe_offset=262] == UInt8(0))
-    assert_true(pixels[unsafe_offset=263] == UInt8(255))
+    assert_true(pixels.unsafe_offset(260)[] == UInt8(0))
+    assert_true(pixels.unsafe_offset(261)[] == UInt8(255))
+    assert_true(pixels.unsafe_offset(262)[] == UInt8(0))
+    assert_true(pixels.unsafe_offset(263)[] == UInt8(255))
 
     readback.unmap()
     _ = device_pin^
@@ -285,25 +285,25 @@ def test_example_texture_sample_upload_readback() raises:
     var raw = readback.map_read()
     var pixels = raw.unsafe_bitcast[UInt8]()
 
-    assert_true(pixels[unsafe_offset=0] == UInt8(255))
-    assert_true(pixels[unsafe_offset=1] == UInt8(0))
-    assert_true(pixels[unsafe_offset=2] == UInt8(0))
-    assert_true(pixels[unsafe_offset=3] == UInt8(255))
+    assert_true(pixels.unsafe_offset(0)[] == UInt8(255))
+    assert_true(pixels.unsafe_offset(1)[] == UInt8(0))
+    assert_true(pixels.unsafe_offset(2)[] == UInt8(0))
+    assert_true(pixels.unsafe_offset(3)[] == UInt8(255))
 
-    assert_true(pixels[unsafe_offset=4] == UInt8(0))
-    assert_true(pixels[unsafe_offset=5] == UInt8(255))
-    assert_true(pixels[unsafe_offset=6] == UInt8(0))
-    assert_true(pixels[unsafe_offset=7] == UInt8(255))
+    assert_true(pixels.unsafe_offset(4)[] == UInt8(0))
+    assert_true(pixels.unsafe_offset(5)[] == UInt8(255))
+    assert_true(pixels.unsafe_offset(6)[] == UInt8(0))
+    assert_true(pixels.unsafe_offset(7)[] == UInt8(255))
 
-    assert_true(pixels[unsafe_offset=256] == UInt8(0))
-    assert_true(pixels[unsafe_offset=257] == UInt8(0))
-    assert_true(pixels[unsafe_offset=258] == UInt8(255))
-    assert_true(pixels[unsafe_offset=259] == UInt8(255))
+    assert_true(pixels.unsafe_offset(256)[] == UInt8(0))
+    assert_true(pixels.unsafe_offset(257)[] == UInt8(0))
+    assert_true(pixels.unsafe_offset(258)[] == UInt8(255))
+    assert_true(pixels.unsafe_offset(259)[] == UInt8(255))
 
-    assert_true(pixels[unsafe_offset=260] == UInt8(255))
-    assert_true(pixels[unsafe_offset=261] == UInt8(255))
-    assert_true(pixels[unsafe_offset=262] == UInt8(255))
-    assert_true(pixels[unsafe_offset=263] == UInt8(255))
+    assert_true(pixels.unsafe_offset(260)[] == UInt8(255))
+    assert_true(pixels.unsafe_offset(261)[] == UInt8(255))
+    assert_true(pixels.unsafe_offset(262)[] == UInt8(255))
+    assert_true(pixels.unsafe_offset(263)[] == UInt8(255))
 
     readback.unmap()
     _ = device_pin^
@@ -435,10 +435,10 @@ def test_texture_upload_readback() raises:
     var tex_view = texture.create_view_default()
     var bg_entries: List[WGPUBindGroupEntry] = [
         WGPUBindGroupEntry(
-            None, UInt32(0), None, UInt64(0), UInt64(0), None, tex_view.handle().raw
+            None, UInt32(0), None, UInt64(0), UInt64(0), None, tex_view.handle()
         ),
         WGPUBindGroupEntry(
-            None, UInt32(1), storage_buffer.handle().raw, UInt64(0), WGPU_WHOLE_SIZE, None, None
+            None, UInt32(1), storage_buffer.handle(), UInt64(0), WGPU_WHOLE_SIZE, None, None
         ),
     ]
     var bg = device.create_bind_group(bgl, bg_entries)

@@ -21,7 +21,7 @@ from wgpu._backend.wgpu_native.types import (
     WGPUSurfaceGetCurrentTextureStatus,
 )
 from wgpu._backend.wgpu_native.alloc_guard import AllocGuard
-from wgpu._backend.wgpu_native.handles import SurfaceHandle as SurfaceHandleNewtype
+from wgpu._backend.wgpu_native.handles import SurfaceHandle
 from wgpu._backend.wgpu_native.structs import (
     WGPUChainedStruct, WGPUStringView,
     WGPUSurfaceDescriptor, WGPUSurfaceCapabilities, WGPUSurfaceConfiguration,
@@ -111,8 +111,8 @@ struct Surface(Movable):
     # Properties
     # ------------------------------------------------------------------
 
-    def handle(self) -> SurfaceHandleNewtype:
-        return SurfaceHandleNewtype(self._handle)
+    def handle(self) -> SurfaceHandle:
+        return self._handle
 
     def format(self) -> UInt32:
         """Texture format chosen during configure()."""
@@ -152,7 +152,7 @@ struct Surface(Movable):
             )
             _ = self._lib[].surface_get_capabilities(self._handle, adapter, caps_p)
             if caps_p[].format_count > 0:
-                fmt = caps_p[].formats.value()[unsafe_offset=0]
+                fmt = caps_p[].formats.value().unsafe_offset(0)[]
             self._lib[].surface_capabilities_free(caps_p)
 
         self._format = fmt

@@ -19,6 +19,27 @@ upstream's own version bump looks. wgpu-native renumbered its entire
   `CPtr[T]` for `T*`, `COpaquePtr` for `void*` and every handle, both exported
   from `wgpu`. `None` is NULL; same size and C ABI as a pointer. Test one with
   `if p:` or `if case .some(x) = p:` instead of comparing it with a null helper.
+- **Every kind of handle is its own type** (#43): `Handle[kind]`, with
+  `TextureHandle` and `WGPUTextureHandle` two names of `Handle["Texture"]`. A
+  handle of another kind is a compile error
+  (`tests/compile_fail/mixed_handles.mojo`); before, `WGPUTextureHandle` was an
+  alias of `COpaquePtr` and any handle fitted anywhere. Same size and C ABI,
+  `None` is NULL, `if handle:` tests it. `x.handle()` returns what the
+  descriptors and the loader take, so `.raw` goes away at call sites; a pointer
+  from outside is wrapped with `TextureHandle(raw=p)`. `CommandBuffer.raw()` is
+  now `handle()`.
+- **`BGL` takes flags and enums** (#42): `visibility` is a `WGPUShaderStage`
+  (drop the `.value`), `sampler(kind=.comparison)`, `texture_2d(sample=.uint)`,
+  `storage_texture_2d(access=.read_write)`. New `BGL.entry(binding, visibility,
+  Binding)` for the cases without a factory, such as cube and 3D textures.
+- **Loader methods take pointers of any origin** (#45), so a descriptor may be a
+  local: `lib.queue_submit(q, Pointer(to=x))` without a cast. 36 descriptors
+  that were allocated on the heap for one call are now locals. When C reads
+  memory through a pointer *inside* a descriptor, keep its owner alive past the
+  call with `_ = owner`; the compiler cannot see that use.
+- The operators of the 7 bit flag types are one trait, `BitFlags` (#41). All
+  of them now have `~` and `!=`; the values are unchanged.
+- `InputState` keeps its key, button and axis state in `Array` fields (#44).
 - A mapped range that wgpu returns as NULL (offset or size outside what was
   mapped) now raises instead of handing back a null pointer.
 
@@ -30,6 +51,11 @@ upstream's own version bump looks. wgpu-native renumbered its entire
 
 ### Fixed
 
+- A request (adapter, device, buffer map, work done, error scope) that is
+  dropped before its callback, or whose wait raises, no longer leaks the cell
+  the callback writes to, and the cell is freed only after the callback has
+  run (#40). `tests/test_callback_slot.mojo` covers both orders. Still open: an
+  adapter or device that arrives for a request nobody takes is not released.
 - The loader forwarded its argument pack whole. Mojo 1.3 passes that as one
   pointer, so every C call with arguments read garbage, with no compile error.
   `tests/test_callback_abi.mojo` now goes through the wrapper without a GPU.

@@ -106,9 +106,9 @@ struct WebCompute(Movable):
         device.queue_write_data(buf_b, UInt64(0), b)
 
         var bg_entries: List[WGPUBindGroupEntry] = [
-            WGPUBindGroupEntry(None, 0, buf_a.handle().raw, 0, WGPU_WHOLE_SIZE, None, None),
-            WGPUBindGroupEntry(None, 1, buf_b.handle().raw, 0, WGPU_WHOLE_SIZE, None, None),
-            WGPUBindGroupEntry(None, 2, buf_c.handle().raw, 0, WGPU_WHOLE_SIZE, None, None),
+            WGPUBindGroupEntry(None, 0, buf_a.handle(), 0, WGPU_WHOLE_SIZE, None, None),
+            WGPUBindGroupEntry(None, 1, buf_b.handle(), 0, WGPU_WHOLE_SIZE, None, None),
+            WGPUBindGroupEntry(None, 2, buf_c.handle(), 0, WGPU_WHOLE_SIZE, None, None),
         ]
         var bg = device.create_bind_group(bgl, bg_entries)
 
@@ -144,7 +144,7 @@ struct WebCompute(Movable):
         var req = self.req.take()
         var p = req.take().unsafe_bitcast[Float32]()
         for i in range(N):
-            self.result.append(p[unsafe_offset=i])
+            self.result.append(p.unsafe_offset(i)[])
         self.readback.value().unmap()
         return 1
 

@@ -1,201 +1,55 @@
-"""wgpu._backend.wgpu_native.handles - strongly typed handle wrappers (newtype pattern)."""
+"""wgpu._backend.wgpu_native.handles - one type per kind of webgpu.h handle."""
 
 from wgpu._backend.wgpu_native.cptr import COpaquePtr
 
 
-@fieldwise_init
-struct AdapterHandle(RegisterPassable, ImplicitlyCopyable):
+struct Handle[kind: StaticString](RegisterPassable, ImplicitlyCopyable, Boolable):
+    """A `WGPU<kind>` of webgpu.h: an opaque pointer that may be NULL.
+
+    Same size and C ABI as the pointer, so it is what the loader passes to C.
+    Two kinds are two types: a texture handle where a buffer handle belongs is
+    a compile error (tests/compile_fail/mixed_handles.mojo). `None` is NULL;
+    `if handle:` asks whether it is not.
+    """
+
     var raw: COpaquePtr
 
-    @staticmethod
-    def null() -> AdapterHandle:
-        return AdapterHandle(None)
+    @implicit
+    def __init__(out self, null: type_of(None)):
+        self.raw = None
 
-
-@fieldwise_init
-struct DeviceHandle(RegisterPassable, ImplicitlyCopyable):
-    var raw: COpaquePtr
-
-    @staticmethod
-    def null() -> DeviceHandle:
-        return DeviceHandle(None)
-
-
-@fieldwise_init
-struct QueueHandle(RegisterPassable, ImplicitlyCopyable):
-    var raw: COpaquePtr
+    def __init__(out self, *, raw: COpaquePtr):
+        """A handle from outside this binding; nothing checks its kind."""
+        self.raw = raw
 
     @staticmethod
-    def null() -> QueueHandle:
-        return QueueHandle(None)
+    def null() -> Self:
+        return Self(None)
+
+    def __bool__(self) -> Bool:
+        return Bool(self.raw)
 
 
-@fieldwise_init
-struct BufferHandle(RegisterPassable, ImplicitlyCopyable):
-    var raw: COpaquePtr
-
-    @staticmethod
-    def null() -> BufferHandle:
-        return BufferHandle(None)
-
-
-@fieldwise_init
-struct TextureHandle(RegisterPassable, ImplicitlyCopyable):
-    var raw: COpaquePtr
-
-    @staticmethod
-    def null() -> TextureHandle:
-        return TextureHandle(None)
-
-
-@fieldwise_init
-struct TextureViewHandle(RegisterPassable, ImplicitlyCopyable):
-    var raw: COpaquePtr
-
-    @staticmethod
-    def null() -> TextureViewHandle:
-        return TextureViewHandle(None)
-
-
-@fieldwise_init
-struct SamplerHandle(RegisterPassable, ImplicitlyCopyable):
-    var raw: COpaquePtr
-
-    @staticmethod
-    def null() -> SamplerHandle:
-        return SamplerHandle(None)
-
-
-@fieldwise_init
-struct ShaderModuleHandle(RegisterPassable, ImplicitlyCopyable):
-    var raw: COpaquePtr
-
-    @staticmethod
-    def null() -> ShaderModuleHandle:
-        return ShaderModuleHandle(None)
-
-
-@fieldwise_init
-struct BindGroupLayoutHandle(RegisterPassable, ImplicitlyCopyable):
-    var raw: COpaquePtr
-
-    @staticmethod
-    def null() -> BindGroupLayoutHandle:
-        return BindGroupLayoutHandle(None)
-
-
-@fieldwise_init
-struct BindGroupHandle(RegisterPassable, ImplicitlyCopyable):
-    var raw: COpaquePtr
-
-    @staticmethod
-    def null() -> BindGroupHandle:
-        return BindGroupHandle(None)
-
-
-@fieldwise_init
-struct PipelineLayoutHandle(RegisterPassable, ImplicitlyCopyable):
-    var raw: COpaquePtr
-
-    @staticmethod
-    def null() -> PipelineLayoutHandle:
-        return PipelineLayoutHandle(None)
-
-
-@fieldwise_init
-struct ComputePipelineHandle(RegisterPassable, ImplicitlyCopyable):
-    var raw: COpaquePtr
-
-    @staticmethod
-    def null() -> ComputePipelineHandle:
-        return ComputePipelineHandle(None)
-
-
-@fieldwise_init
-struct RenderPipelineHandle(RegisterPassable, ImplicitlyCopyable):
-    var raw: COpaquePtr
-
-    @staticmethod
-    def null() -> RenderPipelineHandle:
-        return RenderPipelineHandle(None)
-
-
-@fieldwise_init
-struct CommandEncoderHandle(RegisterPassable, ImplicitlyCopyable):
-    var raw: COpaquePtr
-
-    @staticmethod
-    def null() -> CommandEncoderHandle:
-        return CommandEncoderHandle(None)
-
-
-@fieldwise_init
-struct CommandBufferHandle(RegisterPassable, ImplicitlyCopyable):
-    var raw: COpaquePtr
-
-    @staticmethod
-    def null() -> CommandBufferHandle:
-        return CommandBufferHandle(None)
-
-
-@fieldwise_init
-struct QuerySetHandle(RegisterPassable, ImplicitlyCopyable):
-    var raw: COpaquePtr
-
-    @staticmethod
-    def null() -> QuerySetHandle:
-        return QuerySetHandle(None)
-
-
-@fieldwise_init
-struct SurfaceHandle(RegisterPassable, ImplicitlyCopyable):
-    var raw: COpaquePtr
-
-    @staticmethod
-    def null() -> SurfaceHandle:
-        return SurfaceHandle(None)
-
-
-@fieldwise_init
-struct InstanceHandle(RegisterPassable, ImplicitlyCopyable):
-    var raw: COpaquePtr
-
-    @staticmethod
-    def null() -> InstanceHandle:
-        return InstanceHandle(None)
-
-
-@fieldwise_init
-struct ComputePassEncoderHandle(RegisterPassable, ImplicitlyCopyable):
-    var raw: COpaquePtr
-
-    @staticmethod
-    def null() -> ComputePassEncoderHandle:
-        return ComputePassEncoderHandle(None)
-
-
-@fieldwise_init
-struct RenderPassEncoderHandle(RegisterPassable, ImplicitlyCopyable):
-    var raw: COpaquePtr
-
-    @staticmethod
-    def null() -> RenderPassEncoderHandle:
-        return RenderPassEncoderHandle(None)
-
-
-@fieldwise_init
-struct RenderBundleHandle(RegisterPassable, ImplicitlyCopyable):
-    var raw: COpaquePtr
-
-    @staticmethod
-    def null() -> RenderBundleHandle:
-        return RenderBundleHandle(None)
-
-
-@fieldwise_init
-struct RenderBundleEncoderHandle(RegisterPassable, ImplicitlyCopyable):
-    var raw: COpaquePtr
-
-    @staticmethod
-    def null() -> RenderBundleEncoderHandle:
-        return RenderBundleEncoderHandle(None)
+comptime AdapterHandle = Handle["Adapter"]
+comptime BindGroupHandle = Handle["BindGroup"]
+comptime BindGroupLayoutHandle = Handle["BindGroupLayout"]
+comptime BufferHandle = Handle["Buffer"]
+comptime CommandBufferHandle = Handle["CommandBuffer"]
+comptime CommandEncoderHandle = Handle["CommandEncoder"]
+comptime ComputePassEncoderHandle = Handle["ComputePassEncoder"]
+comptime ComputePipelineHandle = Handle["ComputePipeline"]
+comptime DeviceHandle = Handle["Device"]
+comptime ExternalTextureHandle = Handle["ExternalTexture"]
+comptime InstanceHandle = Handle["Instance"]
+comptime PipelineLayoutHandle = Handle["PipelineLayout"]
+comptime QuerySetHandle = Handle["QuerySet"]
+comptime QueueHandle = Handle["Queue"]
+comptime RenderBundleHandle = Handle["RenderBundle"]
+comptime RenderBundleEncoderHandle = Handle["RenderBundleEncoder"]
+comptime RenderPassEncoderHandle = Handle["RenderPassEncoder"]
+comptime RenderPipelineHandle = Handle["RenderPipeline"]
+comptime SamplerHandle = Handle["Sampler"]
+comptime ShaderModuleHandle = Handle["ShaderModule"]
+comptime SurfaceHandle = Handle["Surface"]
+comptime TextureHandle = Handle["Texture"]
+comptime TextureViewHandle = Handle["TextureView"]

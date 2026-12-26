@@ -156,8 +156,8 @@ def render_scene(mut device: Device, name: String, shade_wgsl: String) raises:
     var shader = device.create_shader_module_wgsl(wgsl, name + "_shader")
     var bgl = device.create_bind_group_layout(
         [
-            BGL.buffer_storage(UInt32(0), WGPUShaderStage.COMPUTE.value),
-            BGL.buffer_storage(UInt32(1), WGPUShaderStage.COMPUTE.value),
+            BGL.buffer_storage(UInt32(0), WGPUShaderStage.COMPUTE),
+            BGL.buffer_storage(UInt32(1), WGPUShaderStage.COMPUTE),
         ],
         name + "_bgl",
     )
@@ -180,10 +180,10 @@ def render_scene(mut device: Device, name: String, shade_wgsl: String) raises:
         bgl,
         [
             WGPUBindGroupEntry(
-                None, UInt32(0), out_buf.handle().raw,
+                None, UInt32(0), out_buf.handle(),
                 UInt64(0), WGPU_WHOLE_SIZE, None, None),
             WGPUBindGroupEntry(
-                None, UInt32(1), params.handle().raw,
+                None, UInt32(1), params.handle(),
                 UInt64(0), WGPU_WHOLE_SIZE, None, None),
         ],
         name + "_bg",
@@ -217,7 +217,7 @@ def render_scene(mut device: Device, name: String, shade_wgsl: String) raises:
             var src = raw.unsafe_bitcast[UInt32]()
             var bytes = List[UInt8](capacity=BYTES)
             for i in range(W * H):
-                var px = src[unsafe_offset=i]
+                var px = src.unsafe_offset(i)[]
                 bytes.append(UInt8(px & 0xFF))
                 bytes.append(UInt8((px >> 8) & 0xFF))
                 bytes.append(UInt8((px >> 16) & 0xFF))

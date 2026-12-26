@@ -110,7 +110,7 @@ def main() raises:
     )
 
     var bgl = device.create_bind_group_layout(
-        [BGL.buffer_uniform(UInt32(0), WGPUShaderStage.FRAGMENT.value)],
+        [BGL.buffer_uniform(UInt32(0), WGPUShaderStage.FRAGMENT)],
         "plasma_bgl",
     )
     var pl = device.create_pipeline_layout(bgl, "plasma_pl")
@@ -126,7 +126,7 @@ def main() raises:
         bgl,
         [
             WGPUBindGroupEntry(
-                None, UInt32(0), uniforms.handle().raw,
+                None, UInt32(0), uniforms.handle(),
                 UInt64(0), WGPU_WHOLE_SIZE, None, None,
             )
         ],

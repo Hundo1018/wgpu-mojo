@@ -63,7 +63,7 @@ struct MappedBuffer[T: ImplicitlyCopyable](Movable):
         self._lib[].buffer_unmap(self._handle)
 
     def __getitem__(self, i: Int) -> Self.T:
-        return self._data[unsafe_offset=i]
+        return self._data.unsafe_offset(i)[]
 
     def len(self) -> Int:
         return self._count
@@ -72,7 +72,7 @@ struct MappedBuffer[T: ImplicitlyCopyable](Movable):
         """Copy all mapped values into a new List."""
         var out = List[Self.T](capacity=self._count)
         for i in range(self._count):
-            out.append(self._data[unsafe_offset=i])
+            out.append(self._data.unsafe_offset(i)[])
         return out^
 
 
@@ -129,7 +129,7 @@ struct Buffer(Movable, Boolable):
         return self._usage
 
     def handle(self) -> BufferHandle:
-        return BufferHandle(self._handle)
+        return self._handle
 
     def __bool__(self) -> Bool:
         return Bool(self._handle)
