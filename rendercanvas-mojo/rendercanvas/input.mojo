@@ -36,14 +36,14 @@ struct InputState(Movable):
     """
 
     # Key state arrays — indexed by GLFW key code (0..511)
-    var _keys_pressed:       Pointer[Bool, MutUnsafeUntrackedOrigin]
-    var _keys_just_pressed:  Pointer[Bool, MutUnsafeUntrackedOrigin]
-    var _keys_just_released: Pointer[Bool, MutUnsafeUntrackedOrigin]
+    var _keys_pressed:       Array[Bool, _MAX_KEYS]
+    var _keys_just_pressed:  Array[Bool, _MAX_KEYS]
+    var _keys_just_released: Array[Bool, _MAX_KEYS]
 
     # Mouse button state (0..7)
-    var _mouse_pressed:       Pointer[Bool, MutUnsafeUntrackedOrigin]
-    var _mouse_just_pressed:  Pointer[Bool, MutUnsafeUntrackedOrigin]
-    var _mouse_just_released: Pointer[Bool, MutUnsafeUntrackedOrigin]
+    var _mouse_pressed:       Array[Bool, _MAX_MOUSE_BUTTONS]
+    var _mouse_just_pressed:  Array[Bool, _MAX_MOUSE_BUTTONS]
+    var _mouse_just_released: Array[Bool, _MAX_MOUSE_BUTTONS]
 
     # Cursor position and per-frame delta
     var mouse_x:  Float64
@@ -56,22 +56,12 @@ struct InputState(Movable):
     var scroll_y: Float64
 
     def __init__(out self):
-        self._keys_pressed       = raw_alloc[Bool](_MAX_KEYS)
-        self._keys_just_pressed  = raw_alloc[Bool](_MAX_KEYS)
-        self._keys_just_released = raw_alloc[Bool](_MAX_KEYS)
-        self._mouse_pressed       = raw_alloc[Bool](_MAX_MOUSE_BUTTONS)
-        self._mouse_just_pressed  = raw_alloc[Bool](_MAX_MOUSE_BUTTONS)
-        self._mouse_just_released = raw_alloc[Bool](_MAX_MOUSE_BUTTONS)
-
-        # Zero-initialize all arrays
-        for i in range(_MAX_KEYS):
-            self._keys_pressed.unsafe_offset(i)[]       = False
-            self._keys_just_pressed.unsafe_offset(i)[]  = False
-            self._keys_just_released.unsafe_offset(i)[] = False
-        for i in range(_MAX_MOUSE_BUTTONS):
-            self._mouse_pressed.unsafe_offset(i)[]       = False
-            self._mouse_just_pressed.unsafe_offset(i)[]  = False
-            self._mouse_just_released.unsafe_offset(i)[] = False
+        self._keys_pressed       = {fill=False}
+        self._keys_just_pressed  = {fill=False}
+        self._keys_just_released = {fill=False}
+        self._mouse_pressed       = {fill=False}
+        self._mouse_just_pressed  = {fill=False}
+        self._mouse_just_released = {fill=False}
 
         self.mouse_x  = 0.0
         self.mouse_y  = 0.0
@@ -80,28 +70,6 @@ struct InputState(Movable):
         self.scroll_x = 0.0
         self.scroll_y = 0.0
 
-    def __init__(out self, *, deinit move: Self):
-        self._keys_pressed       = move._keys_pressed
-        self._keys_just_pressed  = move._keys_just_pressed
-        self._keys_just_released = move._keys_just_released
-        self._mouse_pressed       = move._mouse_pressed
-        self._mouse_just_pressed  = move._mouse_just_pressed
-        self._mouse_just_released = move._mouse_just_released
-        self.mouse_x  = move.mouse_x
-        self.mouse_y  = move.mouse_y
-        self.mouse_dx = move.mouse_dx
-        self.mouse_dy = move.mouse_dy
-        self.scroll_x = move.scroll_x
-        self.scroll_y = move.scroll_y
-
-    def __deinit__(deinit self):
-        self._keys_pressed.unsafe_free()
-        self._keys_just_pressed.unsafe_free()
-        self._keys_just_released.unsafe_free()
-        self._mouse_pressed.unsafe_free()
-        self._mouse_just_pressed.unsafe_free()
-        self._mouse_just_released.unsafe_free()
-
     # ------------------------------------------------------------------
     # Frame lifecycle
     # ------------------------------------------------------------------
@@ -109,11 +77,11 @@ struct InputState(Movable):
     def begin_frame(mut self):
         """Clear per-frame transient state. Call BEFORE poll_events()."""
         for i in range(_MAX_KEYS):
-            self._keys_just_pressed.unsafe_offset(i)[]  = False
-            self._keys_just_released.unsafe_offset(i)[] = False
+            self._keys_just_pressed[i]  = False
+            self._keys_just_released[i] = False
         for i in range(_MAX_MOUSE_BUTTONS):
-            self._mouse_just_pressed.unsafe_offset(i)[]  = False
-            self._mouse_just_released.unsafe_offset(i)[] = False
+            self._mouse_just_pressed[i]  = False
+            self._mouse_just_released[i] = False
         self.mouse_dx = 0.0
         self.mouse_dy = 0.0
         self.scroll_x = 0.0
@@ -139,21 +107,21 @@ struct InputState(Movable):
         var idx = Int(key)
         if idx < 0 or idx >= _MAX_KEYS:
             return False
-        return self._keys_pressed.unsafe_offset(idx)[]
+        return self._keys_pressed[idx]
 
     def is_key_just_pressed(self, key: Int32) -> Bool:
         """True if the key was pressed this frame."""
         var idx = Int(key)
         if idx < 0 or idx >= _MAX_KEYS:
             return False
-        return self._keys_just_pressed.unsafe_offset(idx)[]
+        return self._keys_just_pressed[idx]
 
     def is_key_just_released(self, key: Int32) -> Bool:
         """True if the key was released this frame."""
         var idx = Int(key)
         if idx < 0 or idx >= _MAX_KEYS:
             return False
-        return self._keys_just_released.unsafe_offset(idx)[]
+        return self._keys_just_released[idx]
 
     # ------------------------------------------------------------------
     # Mouse queries
@@ -163,19 +131,19 @@ struct InputState(Movable):
         var idx = Int(button)
         if idx < 0 or idx >= _MAX_MOUSE_BUTTONS:
             return False
-        return self._mouse_pressed.unsafe_offset(idx)[]
+        return self._mouse_pressed[idx]
 
     def is_mouse_button_just_pressed(self, button: Int32) -> Bool:
         var idx = Int(button)
         if idx < 0 or idx >= _MAX_MOUSE_BUTTONS:
             return False
-        return self._mouse_just_pressed.unsafe_offset(idx)[]
+        return self._mouse_just_pressed[idx]
 
     def is_mouse_button_just_released(self, button: Int32) -> Bool:
         var idx = Int(button)
         if idx < 0 or idx >= _MAX_MOUSE_BUTTONS:
             return False
-        return self._mouse_just_released.unsafe_offset(idx)[]
+        return self._mouse_just_released[idx]
 
     # Mouse position/delta/scroll — access the public fields directly:
     #   input.mouse_x, input.mouse_y
@@ -195,21 +163,21 @@ struct InputState(Movable):
                 var idx = Int(event.key_or_button)
                 if idx >= 0 and idx < _MAX_KEYS:
                     if event.action == GLFW_PRESS:
-                        self._keys_pressed.unsafe_offset(idx)[]      = True
-                        self._keys_just_pressed.unsafe_offset(idx)[]  = True
+                        self._keys_pressed[idx]      = True
+                        self._keys_just_pressed[idx]  = True
                     elif event.action == GLFW_RELEASE:
-                        self._keys_pressed.unsafe_offset(idx)[]       = False
-                        self._keys_just_released.unsafe_offset(idx)[] = True
+                        self._keys_pressed[idx]       = False
+                        self._keys_just_released[idx] = True
                     # GLFW_REPEAT: keys_pressed stays True, no just_pressed
             case InputEventType.MOUSE_BUTTON:
                 var idx = Int(event.key_or_button)
                 if idx >= 0 and idx < _MAX_MOUSE_BUTTONS:
                     if event.action == GLFW_PRESS:
-                        self._mouse_pressed.unsafe_offset(idx)[]      = True
-                        self._mouse_just_pressed.unsafe_offset(idx)[]  = True
+                        self._mouse_pressed[idx]      = True
+                        self._mouse_just_pressed[idx]  = True
                     elif event.action == GLFW_RELEASE:
-                        self._mouse_pressed.unsafe_offset(idx)[]       = False
-                        self._mouse_just_released.unsafe_offset(idx)[] = True
+                        self._mouse_pressed[idx]       = False
+                        self._mouse_just_released[idx] = True
             case InputEventType.CURSOR_POS:
                 var old_x = self.mouse_x
                 var old_y = self.mouse_y
