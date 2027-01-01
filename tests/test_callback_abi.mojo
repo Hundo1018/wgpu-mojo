@@ -112,7 +112,7 @@ def main() raises:
     # ------ Stored callbacks: the shape wgpu-native uses ------
     # The production callbacks from callbacks.mojo, stored by address in a
     # 40-byte CallbackInfo passed BY VALUE, and called back with a 16-byte
-    # string view by value. This used to need ffi/wgpu_callbacks.c.
+    # string view by value.
     var adapter_res = _AdapterResult(None, 0)
     lib.call["mojo_probe_dispatch_adapter_like"](
         _CallbackInfo40(

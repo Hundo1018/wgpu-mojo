@@ -31,19 +31,15 @@ fi
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-# Symbols the binding expects:
-#   - Mojo resolves them by string literal, e.g. self._wgpu.call["wgpuXxx"]
-#   - the C bridge calls them directly, e.g. wgpuXxx(...)
-# The `wgpu[A-Z]` shape matches the C API only: it skips WGPU* type names and
-# the bridge's own wgpu_mojo_* exports.
+# Symbols the binding expects: Mojo resolves them by string literal, e.g.
+# self._wgpu.call["wgpuXxx"]. The `wgpu[A-Z]` shape matches the C API only: it
+# skips WGPU* type names.
 # target.mojo is skipped: its strings name the functions the web target
 # forbids, not ones the binding calls.
 # `|| true` throughout: grep exits 1 on no matches, which under `set -e`
 # would kill the script instead of reporting an empty set.
 grep -rhoE --exclude=target.mojo '"wgpu[A-Z][A-Za-z0-9_]*"' wgpu/ wgpu_max/ 2>/dev/null \
   | tr -d '"' > "$TMP/expected.raw" || true
-grep -ohE '\bwgpu[A-Z][A-Za-z0-9_]*[[:space:]]*\(' ffi/*.c 2>/dev/null \
-  | sed 's/[[:space:]]*($//; s/($//' | tr -d '(' >> "$TMP/expected.raw" || true
 sort -u "$TMP/expected.raw" > "$TMP/expected"
 
 # Symbols the library actually exports (macOS nm prefixes a leading underscore).

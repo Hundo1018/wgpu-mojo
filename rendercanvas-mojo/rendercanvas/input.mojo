@@ -1,7 +1,7 @@
 """
 Rendercanvas.input — High-level input state tracking for GLFW-backed windows.
 
-Drains the C-side event ring buffer each frame and maintains per-key /
+Drains the GLFW event queue each frame and maintains per-key /
 per-button pressed / just-pressed / just-released state, cursor position
 with delta, and scroll accumulator.
 
@@ -86,10 +86,9 @@ struct InputState(Movable):
         self.scroll_x = 0.0
         self.scroll_y = 0.0
 
-    def update(mut self, glfw: GLFWLib):
-        """Drain the C-side event queue and update state. Call AFTER poll_events()."""
-        var event = MojoInputEvent(0, 0, 0, 0, 0.0, 0.0)
-        while Bool(glfw.poll_input_event(Pointer(to=event))):
+    def update(mut self, mut glfw: GLFWLib):
+        """Drain the event queue and update state. Call AFTER poll_events()."""
+        while case .some(event) = glfw.next_input_event():
             self._process_event(event)
 
     def process_event(mut self, event: MojoInputEvent):
@@ -187,4 +186,4 @@ struct InputState(Movable):
                 self.scroll_x += event.x
                 self.scroll_y += event.y
             case _:
-                pass  # unknown event type from the C bridge: ignore
+                pass  # unknown event type: ignore

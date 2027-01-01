@@ -23,7 +23,6 @@ Last measured: 2026-10-08, against `ffi/lib/libwgpu_native.so` (v29.0.1.1).
 | wgpu.h enum constants (`WGPUNativeSType`/`Feature`) verified by value | 60 | 60 | **100%** |
 | FFI call sites with arity + void-ness checked | 187 | 187 | **100%** |
 | ↳ also checked for argument sizes | 176 | 187 | 94.1% |
-| C bridge result-struct pairs verified | 5 | 5 | **100%** |
 | Enum groups | 59 + 5 bitflags | 56 header enums | substantially complete |
 | Handle newtypes | 22 | all WebGPU objects | 100% |
 
@@ -179,12 +178,9 @@ should say plainly that macOS is compute-only.
 
 ### Tier 3 — developer experience
 
-- **`wgpuSetLogCallback` — done.** wgpu-native's log now reaches Mojo. The
-  callback is process-wide and wgpu-native calls it from its own threads, so
-  its queue must be global — which Mojo 1.1.0 cannot declare — so
-  `ffi/wgpu_callbacks.c` owns a
-  mutex-guarded ring buffer and Mojo drains it via
-  `wgpu.diagnostics.drain_log()`. Covered by `tests/test_log_bridge.mojo`.
+- **`wgpuSetLogCallback` — done.** wgpu-native's log reaches Mojo through
+  `wgpu.diagnostics.LogCapture`. wgpu-native calls back from its own threads, so
+  the queue behind it takes a lock. Covered by `tests/test_log_capture.mojo`.
 - **Graphics-debugger capture — done.** `Device.start_graphics_debugger_capture()`
   / `stop_...()` for RenderDoc.
 - **Label parity — impossible.** Every `*SetLabel` in wgpu-native v29 is a stub;

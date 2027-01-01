@@ -6,8 +6,8 @@
 #
 #   1. lib/mojo/wgpu.mojoc is where the Mojo compiler looks for it
 #      (otherwise `from wgpu import ...` does not resolve)
-#   2. libwgpu_native and libwgpu_mojo_cb are both installed and loadable
-#      (check_symbols() constructs a WGPULib, which dlopens both)
+#   2. libwgpu_native is installed and loadable
+#      (check_symbols() constructs a WGPULib, which dlopens it)
 #   3. the installed wgpu-native exports the ABI this binding targets
 #      (check_symbols() probes the drift-prone entry points by name)
 #

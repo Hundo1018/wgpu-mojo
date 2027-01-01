@@ -29,7 +29,8 @@ how it crosses the FFI boundary, and those are in scope:
 
 - Memory-safety errors in the Mojo↔C boundary: wrong struct layouts, wrong call
   arity, missing lifetime pins, use-after-free of a released handle.
-- Defects in the C bridges under `ffi/` and `rendercanvas-mojo/ffi/`.
+- Defects in the functions wgpu-native and GLFW call back
+  (`callbacks.mojo`, `rendercanvas/glfw.mojo`), some of them on other threads.
 - Anything that lets untrusted WGSL, buffer contents or descriptor input reach
   wgpu-native in a state the binding was supposed to validate.
 
@@ -55,8 +56,7 @@ have caught is especially useful.
 
 The published conda package declares `wgpu-native` and `glfw` as ordinary
 runtime dependencies resolved from conda-forge. The build script downloads
-nothing: it compiles the C bridges from source in this repository and links
-against the host environment. `conda.recipe/build.sh` additionally compares the
+nothing and compiles no C. `conda.recipe/build.sh` additionally compares the
 installed `wgpu.h` byte-for-byte against the copy vendored here, so the package
 cannot be built against an unexpected wgpu-native revision.
 

@@ -1,24 +1,24 @@
-"""wgpu._backend.wgpu_native.callbacks — Mojo implementations of wgpu-native's
-async completion callbacks.
+"""wgpu._backend.wgpu_native.callbacks — the functions wgpu-native calls back.
 
 wgpu-native reports every async result (adapter, device, buffer map, queue
 done, error scope) through a C function pointer stored in a `*CallbackInfo`
-struct that is passed BY VALUE. Until Mojo 1.1.0 both halves needed C:
-`def` values could not be turned into storable pointers, and >16-byte structs
-did not survive `OwnedDLHandle.call` by value. ffi/wgpu_callbacks.c supplied
-the callbacks and a pointer-taking wrapper per entry point. Both limits are
-gone on 1.1.0 (tests/test_callback_abi.mojo pins the exact ABI shapes on every
-CI platform), so the callbacks live here.
+struct that is passed BY VALUE, and every log line through the one pointer
+given to `wgpuSetLogCallback`. tests/test_callback_abi.mojo pins the exact ABI
+shapes on every CI platform.
 
-Each callback writes into the `_*Result` struct its caller passes as
+Each completion callback writes into the `_*Result` struct its caller passes as
 `userdata1`, then gives up its share of the `CallbackSlot` passed as
-`userdata2` (null: the caller owns the storage and frees it itself). Signatures must match the header typedefs named in the
-`# C typedef:` comments; scripts/check_signatures.py compares them.
+`userdata2` (null: the caller owns the storage and frees it itself). The log
+callback appends to the `LogQueue` passed as its `userdata`. Signatures must
+match the header typedefs named in the `# C typedef:` comments;
+scripts/check_signatures.py compares them.
 """
 
 from wgpu._backend.wgpu_native.cptr import COpaquePtr
 from std.atomic import Atomic
+from std.collections import Deque
 from std.sys import size_of
+from std.utils.lock import BlockingScopedLock, BlockingSpinLock
 from wgpu._backend.wgpu_native.alloc_guard import raw_alloc
 from wgpu._backend.wgpu_native.structs import WGPUStringView
 from wgpu._backend.wgpu_native.types import (
@@ -196,6 +196,66 @@ def deliver[R: CallbackResult](userdata1: COpaquePtr, userdata2: COpaquePtr, res
 
 
 # ---------------------------------------------------------------------------
+# LogQueue — where the log callback writes
+# ---------------------------------------------------------------------------
+
+comptime LOG_QUEUE_LEN = 256
+"""Messages a `LogQueue` holds; one more pushes the oldest out."""
+
+
+@fieldwise_init
+struct LogMessage(Copyable):
+    var level: UInt32
+    var text: String
+
+
+struct LogQueue(Movable):
+    """The newest `LOG_QUEUE_LEN` log messages. wgpu-native logs from its own
+    threads, several at once, so every access takes the lock."""
+
+    var _lock: BlockingSpinLock
+    var _messages: Deque[LogMessage]
+    var _dropped: UInt64
+
+    def __init__(out self):
+        self._lock = BlockingSpinLock()
+        self._messages = Deque[LogMessage](maxlen=LOG_QUEUE_LEN)
+        self._dropped = 0
+
+    def push(mut self, var message: LogMessage):
+        with BlockingScopedLock(self._lock):
+            if len(self._messages) == LOG_QUEUE_LEN:
+                self._dropped += 1
+            self._messages.append(message^)
+
+    def take_all(mut self) -> Deque[LogMessage]:
+        """Every message held, oldest first; the queue is empty afterwards."""
+        var taken = Deque[LogMessage](maxlen=LOG_QUEUE_LEN)
+        with BlockingScopedLock(self._lock):
+            swap(self._messages, taken)
+        return taken^
+
+    def dropped(mut self) -> UInt64:
+        """How many messages were pushed out before anyone took them."""
+        with BlockingScopedLock(self._lock):
+            return self._dropped
+
+
+def _view_bytes(view: WGPUStringView) -> Span[UInt8, MutUnsafeUntrackedOrigin]:
+    """The bytes of a view wgpu-native passes to a callback, valid until the callback returns."""
+    # A NULL view is an empty message whatever its length says.
+    guard case .some(data) = view.data else:
+        return {}
+    var src = data.unsafe_bitcast[UInt8]()
+    var n = Int(view.length)
+    if view.length == WGPU_STRLEN:
+        n = 0
+        while src.unsafe_offset(n)[] != 0:
+            n += 1
+    return Span(unsafe_ptr=src, length=n)
+
+
+# ---------------------------------------------------------------------------
 # Callbacks
 # ---------------------------------------------------------------------------
 
@@ -249,23 +309,20 @@ def _on_pop_error_scope(
     userdata1: COpaquePtr,
     userdata2: COpaquePtr,
 ) abi("C"):
-    # A NULL view is an empty message whatever its length says.
-    guard case .some(data) = message.data else:
-        deliver(userdata1, userdata2, _PopErrorResult(status, type, None, 0))
-        return
-    var src = data.unsafe_bitcast[UInt8]()
-    var n = message.length
-    if n == WGPU_STRLEN:
-        n = 0
-        while src.unsafe_offset(Int(n))[] != 0:
-            n += 1
+    var text = _view_bytes(message)
     var copy: COpaquePtr = None
-    if n > 0:
-        var dst = raw_alloc[UInt8](Int(n))
-        for i in range(Int(n)):
-            dst.unsafe_offset(i)[] = src.unsafe_offset(i)[]
+    if len(text) > 0:
+        var dst = raw_alloc[UInt8](len(text))
+        Span(unsafe_ptr=dst, length=len(text)).copy_from(text)
         copy = dst.unsafe_bitcast[NoneType]()
-    deliver(userdata1, userdata2, _PopErrorResult(status, type, copy, n))
+    deliver(userdata1, userdata2, _PopErrorResult(status, type, copy, UInt(len(text))))
+
+
+# C typedef: WGPULogCallback
+def _on_log(level: UInt32, message: WGPUStringView, userdata: COpaquePtr) abi("C"):
+    # Copied before the queue is locked: wgpu-native reuses the text once this returns.
+    var copy = LogMessage(level, String(from_utf8_lossy=_view_bytes(message)))
+    userdata.value().unsafe_bitcast[LogQueue]()[].push(copy^)
 
 
 # Addresses for the `callback` field of each *CallbackInfo struct.
@@ -287,3 +344,7 @@ def queue_work_done_callback() -> COpaquePtr:
 
 def pop_error_scope_callback() -> COpaquePtr:
     return c_fn_ptr(_on_pop_error_scope)
+
+
+def log_callback() -> COpaquePtr:
+    return c_fn_ptr(_on_log)

@@ -63,13 +63,8 @@ jobs:
       - name: Install updated environment
         run: pixi install
 
-      - name: Download libwgpu_native + build C bridges
-        run: pixi run bash scripts/setup-native.sh
-
-      - name: Build C callback bridges
-        run: |
-          pixi run build-callbacks
-          pixi run build-callback-probe
+      - name: Download libwgpu_native
+        run: pixi run setup-native
 
       - name: Run non-GPU tests
         id: test

@@ -53,16 +53,12 @@ Clone both repos side-by-side and pass the wgpu-mojo path as a Mojo include flag
 git clone https://github.com/Hundo1018/wgpu-mojo
 git clone https://github.com/Hundo1018/rendercanvas-mojo
 cd rendercanvas-mojo
-pixi run build-callbacks
 mojo run -I . -I ../wgpu-mojo my_app.mojo
 ```
 
 ## Development
 
 ```bash
-# Build the GLFW input callback bridge (C shared library)
-pixi run build-callbacks
-
 # Run non-GPU unit tests
 pixi run test
 

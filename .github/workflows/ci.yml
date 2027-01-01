@@ -57,7 +57,7 @@ jobs:
       - name: Lint (ruff bug-finding rules, shellcheck)
         run: pixi run lint
 
-      - name: Install wgpu-native + build C bridges
+      - name: Install wgpu-native
         run: bash scripts/setup-native.sh
 
       - name: Run non-GPU tests
@@ -127,7 +127,7 @@ jobs:
           cache: true
           activate-environment: true
 
-      - name: Install wgpu-native + build C bridges
+      - name: Install wgpu-native
         run: bash scripts/setup-native.sh
 
       - name: Run headless GPU tests
@@ -138,20 +138,24 @@ jobs:
           pixi run test-compute
           pixi run test-add-ref
           pixi run test-spirv
-          pixi run test-log-bridge
+          pixi run test-log-capture
           pixi run test-query-set
           pixi run test-render-pipeline
           pixi run test-native-v29
           pixi run test-async
           pixi run test-capture
 
+      - name: Run the GLFW input test on a virtual X display
+        run: |
+          sudo apt-get install -y xvfb
+          xvfb-run -a pixi run test-glfw-input
+
       - name: Run the same headless GPU tests in static link mode
         run: |
-          pixi run build-callbacks
           pixi run bash scripts/test-static.sh \
             tests/test_instance.mojo tests/test_device.mojo tests/test_buffer.mojo \
             tests/test_compute_pipeline.mojo tests/test_add_ref.mojo tests/test_spirv.mojo \
-            tests/test_log_bridge.mojo tests/test_query_set.mojo \
+            tests/test_log_capture.mojo tests/test_query_set.mojo \
             tests/test_render_pipeline.mojo tests/test_native_v29_0_1.mojo \
             tests/test_async.mojo tests/test_capture.mojo
 
@@ -312,7 +316,7 @@ jobs:
           environments: maxinterop
           activate-environment: maxinterop   # exports CONDA_PREFIX/PATH for setup-native.sh
 
-      - name: Install wgpu-native + build C bridges
+      - name: Install wgpu-native
         run: bash scripts/setup-native.sh
 
       - name: Compile-check the bridge, its test and its example

@@ -1,6 +1,6 @@
 """
 Integration tests for Instance creation.
-Requires: libwgpu_native.so, libwgpu_mojo_cb.so, GPU hardware.
+Requires: libwgpu_native.so, GPU hardware.
 """
 
 from wgpu._backend.wgpu_native.alloc_guard import raw_alloc
