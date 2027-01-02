@@ -1,7 +1,7 @@
 """
 Verify wgpu.preflight() returns a usable diagnostic string.
 
-Requires: GPU hardware + built callback libraries (pixi run build-callbacks).
+Requires: GPU hardware.
 Run:
     pixi run mojo run -I . tests/test_preflight.mojo
 """

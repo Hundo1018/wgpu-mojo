@@ -2,8 +2,8 @@
 # Build and run tests with -D WGPU_LINK=static (issue #13).
 #
 # Static mode turns every wgpu call into an external_call, so the binary links
-# libwgpu_native (and the log bridge archive) at build time instead of
-# dlopen'ing them. `mojo run` cannot resolve those symbols in its JIT, so each
+# libwgpu_native at build time instead of
+# dlopen'ing it. `mojo run` cannot resolve those symbols in its JIT, so each
 # test is built with `mojo build` and then executed.
 #
 #   scripts/test-static.sh --non-gpu        the `pixi run test` set
@@ -23,7 +23,7 @@ GPU=(
   tests/test_texture.mojo tests/test_texture_sample.mojo tests/test_sampler.mojo
   tests/test_command_encoder.mojo tests/test_pipeline_layout.mojo
   tests/test_error_scope.mojo tests/test_preflight.mojo tests/test_add_ref.mojo
-  tests/test_spirv.mojo tests/test_log_bridge.mojo tests/test_debug_groups.mojo
+  tests/test_spirv.mojo tests/test_log_capture.mojo tests/test_debug_groups.mojo
   tests/test_query_set.mojo tests/test_render_pipeline.mojo
   tests/test_gpu_compile.mojo tests/test_render_bundle.mojo
   tests/test_native_v29_0_1.mojo tests/test_async.mojo tests/test_capture.mojo
@@ -37,11 +37,7 @@ case "${1:-}" in
 esac
 
 PREFIX="${CONDA_PREFIX:?run through pixi}"
-# Full path to the archive (not -l:), so the line also works with macOS ld.
-CB_ARCHIVE="$PWD/ffi/lib/libwgpu_mojo_cb.a"
-[ -f "$CB_ARCHIVE" ] || { echo "missing $CB_ARCHIVE; run: pixi run build-callbacks" >&2; exit 1; }
 LINK=(
-  -Xlinker "$CB_ARCHIVE"
   -Xlinker "-L$PREFIX/lib" -Xlinker "-L$PWD/ffi/lib" -Xlinker -lwgpu_native
   -Xlinker -rpath -Xlinker "$PREFIX/lib" -Xlinker -rpath -Xlinker "$PWD/ffi/lib"
 )

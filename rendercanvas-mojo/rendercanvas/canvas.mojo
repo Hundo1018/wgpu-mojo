@@ -135,8 +135,8 @@ struct RenderCanvas(Movable):
     def poll(mut self):
         """Process pending window / input events (call once per frame).
 
-        Clears per-frame input state, pumps GLFW events, then drains the
-        C-side event queue into self.input.
+        Clears per-frame input state, pumps GLFW events, then drains
+        the event queue into self.input.
         """
         self.input.begin_frame()
         self._glfw.poll_events()

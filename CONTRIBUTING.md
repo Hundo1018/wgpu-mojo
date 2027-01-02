@@ -10,13 +10,13 @@ Everything else is ordinary GitHub workflow.
 git clone https://github.com/Hundo1018/wgpu-mojo
 cd wgpu-mojo
 pixi install
-pixi run build-callbacks   # downloads wgpu-native + compiles the C bridges
+pixi run setup-native      # downloads wgpu-native
 pixi run test              # non-GPU unit tests, no hardware needed
 ```
 
-`build-callbacks` reads the pinned wgpu-native version from
+`setup-native` checks its version against
 [`ffi/wgpu-native-meta/wgpu-native-git-tag`](ffi/wgpu-native-meta/wgpu-native-git-tag).
-It refuses to run if that file, `scripts/setup-native.sh` and
+It refuses to run if that file, the script itself and
 `loader.mojo`'s `_WGPU_NATIVE_VERSION` disagree — see *The ABI pin* below.
 
 ## The verification gates

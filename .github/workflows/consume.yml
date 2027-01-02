@@ -6,8 +6,8 @@ name: Package Consume
 #
 #   consume-path : adds THIS commit via `pixi add --path` → tests the code under
 #                  review. Runs on every push/PR, on Linux + macOS.
-#   consume-git  : runs the exact documented README flow (`pixi add --git` +
-#                  setup-native.sh) → catches install-doc bit-rot. Pulls `main`,
+#   consume-git  : runs the exact documented README flow (`pixi add --git`)
+#                  → catches install-doc bit-rot. Pulls `main`,
 #                  so it does not run on PRs. Matrixed over an old and a current
 #                  pixi, because the usable pixi range is a property of the
 #                  published package (see the backend note in pixi.toml).
@@ -53,7 +53,7 @@ jobs:
         with:
           # Branch tip = the freshly pushed auto-commit (the run's head_sha is the
           # pre-bump commit). Empty for push/PR → checkout's default ref. See ci.yml.
-          ref: ${{ github.event.workflow_run.head_branch }}
+          ref: ${{ github.event_name == 'workflow_run' && github.event.repository.default_branch || '' }}
 
       - name: Setup Pixi (CLI only — the consumer env is built in a scratch dir)
         uses: prefix-dev/setup-pixi@v0.10.2
@@ -90,11 +90,6 @@ jobs:
           LVP_ICD=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json 2>/dev/null | head -1)
           echo "VK_ICD_FILENAMES=$LVP_ICD" >> "$GITHUB_ENV"
           echo "LIBGL_ALWAYS_SOFTWARE=1" >> "$GITHUB_ENV"
-
-      - name: Install native runtime libs into the consumer env
-        if: runner.os == 'Linux'
-        working-directory: ${{ runner.temp }}/consumer
-        run: pixi run bash "$GITHUB_WORKSPACE/scripts/setup-native.sh"
 
       - name: Runtime assertion — construct GPU objects from the package
         if: runner.os == 'Linux'
@@ -160,7 +155,7 @@ jobs:
               _ = instance^
           MOJO
 
-      - name: pixi add --git (README Step 1)
+      - name: pixi add --git (README Option B)
         working-directory: ${{ runner.temp }}/consumer
         run: pixi add --git https://github.com/Hundo1018/wgpu-mojo wgpu-mojo
 
@@ -175,10 +170,6 @@ jobs:
           LVP_ICD=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json 2>/dev/null | head -1)
           echo "VK_ICD_FILENAMES=$LVP_ICD" >> "$GITHUB_ENV"
           echo "LIBGL_ALWAYS_SOFTWARE=1" >> "$GITHUB_ENV"
-
-      - name: Install native runtime libs (README Step 2 — the documented one-liner)
-        working-directory: ${{ runner.temp }}/consumer
-        run: pixi run bash -c "curl -fsSL https://raw.githubusercontent.com/Hundo1018/wgpu-mojo/main/scripts/setup-native.sh | bash"
 
       - name: Runtime assertion — construct GPU objects from the package
         working-directory: ${{ runner.temp }}/consumer

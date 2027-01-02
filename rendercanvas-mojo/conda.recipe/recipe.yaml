@@ -2,7 +2,7 @@ context:
   version: "0.1.0"
   # Exact, as in ../../conda.recipe/recipe.yaml: the package ships a `.mojoc`,
   # which a different compiler version refuses to load.
-  mojo_version: "=1.1.0"
+  mojo_version: "=1.3.0"
 
 package:
   name: rendercanvas-mojo
@@ -15,30 +15,6 @@ source:
 build:
   number: 0
   script:
-    # -----------------------------
-    # GLFW input callback bridge (linux)
-    # -----------------------------
-    - if: linux
-      then:
-        - mkdir -p rendercanvas-mojo/ffi/lib
-        - gcc -shared -fPIC -o rendercanvas-mojo/ffi/lib/libglfw_input_cb.so rendercanvas-mojo/ffi/glfw_input_callbacks.c -L$CONDA_PREFIX/lib -lglfw -Wl,-rpath,'$ORIGIN' -Wl,-rpath,$CONDA_PREFIX/lib
-
-    # -----------------------------
-    # GLFW input callback bridge (macOS)
-    # -----------------------------
-    - if: osx
-      then:
-        - mkdir -p rendercanvas-mojo/ffi/lib
-        - gcc -shared -fPIC -o rendercanvas-mojo/ffi/lib/libglfw_input_cb.dylib rendercanvas-mojo/ffi/glfw_input_callbacks.c -L$CONDA_PREFIX/lib -lglfw -Wl,-rpath,'$ORIGIN' -Wl,-rpath,$CONDA_PREFIX/lib
-
-    # -----------------------------
-    # GLFW input callback bridge (windows)
-    # -----------------------------
-    - if: win
-      then:
-        - mkdir -p rendercanvas-mojo\ffi\lib
-        - gcc -shared -fPIC -o rendercanvas-mojo\ffi\lib\glfw_input_cb.dll rendercanvas-mojo\ffi\glfw_input_callbacks.c -L%CONDA_PREFIX%\Library\lib -lglfw || exit /b 0
-
     # -----------------------------
     # package mojo
     # -----------------------------
@@ -56,50 +32,19 @@ build:
         - mkdir -p %PREFIX%\Library\lib\mojo
         - copy rendercanvas.mojoc %PREFIX%\Library\lib\mojo\
 
-    # -----------------------------
-    # install libs (linux)
-    # -----------------------------
-    - if: linux
-      then:
-        - mkdir -p $PREFIX/lib
-        - cp rendercanvas-mojo/ffi/lib/libglfw_input_cb.so $PREFIX/lib/
-
-    # -----------------------------
-    # install libs (macOS)
-    # -----------------------------
-    - if: osx
-      then:
-        - mkdir -p $PREFIX/lib
-        - cp rendercanvas-mojo/ffi/lib/libglfw_input_cb.dylib $PREFIX/lib/
-
-    # -----------------------------
-    # install libs (windows)
-    # -----------------------------
-    - if: win
-      then:
-        - mkdir -p %PREFIX%\Library\bin
-        - copy rendercanvas-mojo\ffi\lib\glfw_input_cb.dll %PREFIX%\Library\bin\ || exit /b 0
-
 requirements:
   build:
     - mojo-compiler ${{ mojo_version }}
-    - gcc  # [unix]
-    - libgcc  # [linux]
-    - curl  # [unix]
-    - glfw  # [unix]
 
   host:
     - mojo-compiler ${{ mojo_version }}
-    - libgcc  # [linux]
-    - glfw  # [unix]
     # wgpu-mojo is required at compile time (canvas.mojo imports wgpu types).
     # Uncomment once wgpu-mojo is published to a conda channel:
     # - wgpu-mojo >=0.2
 
   run:
     - mojo-compiler ${{ mojo_version }}
-    - libgcc  # [linux]
-    - glfw  # [unix]
+    - glfw >=3.4,<4
     # - wgpu-mojo >=0.2
 
 

@@ -15,6 +15,7 @@ FILES=(
   tests/test_callback_slot.mojo
   tests/test_descriptors.mojo
   tests/test_input_state.mojo
+  tests/test_glfw_input.mojo
   tests/test_gpu_compile.mojo
   tests/test_instance.mojo
   tests/test_device.mojo
@@ -36,7 +37,7 @@ FILES=(
   tests/test_native_v29_0_1.mojo
   tests/test_add_ref.mojo
   tests/test_spirv.mojo
-  tests/test_log_bridge.mojo
+  tests/test_log_capture.mojo
   examples/enumerate_adapters.mojo
   examples/compute_add.mojo
   examples/compute_add_v2.mojo

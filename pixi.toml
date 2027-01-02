@@ -89,11 +89,11 @@ shellcheck = ">=0.11.0,<0.12"
 max = ">=26.8,<27"
 
 [feature.maxinterop.tasks]
-test-max-interop    = { cmd = "mojo run -I . tests/test_max_interop.mojo", depends-on = ["build-callbacks"] }
-example-max-interop = { cmd = "mojo run -I . examples/max_interop.mojo", depends-on = ["build-callbacks"] }
+test-max-interop    = "mojo run -I . tests/test_max_interop.mojo"
+example-max-interop = "mojo run -I . examples/max_interop.mojo"
 # Compile-check the opt-in package itself. `mojo precompile wgpu` cannot cover it
 # (wgpu_max is not part of the wgpu package, by design), so this is its backstop.
-check-compile-max   = { cmd = "bash scripts/check-compile-max.sh", depends-on = ["build-callbacks"] }
+check-compile-max   = "bash scripts/check-compile-max.sh"
 
 [environments]
 maxinterop = ["maxinterop"]
@@ -102,14 +102,14 @@ wasm = { features = ["wasm"], no-default-feature = true }
 [tasks]
 # Fast static checks, no GPU and no build: ruff (bug-finding rules in ruff.toml) and shellcheck (scripts/lint.py).
 lint = "python3 scripts/lint.py"
-# Build the C callback bridge (must be run before any GPU test/example)
-build-callbacks = "bash scripts/build-callbacks.sh"
+# Put the pinned wgpu-native library into the environment (run once, before any GPU test/example)
+setup-native = "bash scripts/setup-native.sh"
 build-callback-probe = "mkdir -p ffi/lib && gcc -shared -fPIC -o ffi/lib/libmojo_callback_probe.so ffi/mojo_callback_probe.c -Wl,-rpath,'$ORIGIN'"
 
 # Compile-check all tests (except abi_probes — intentional negative probes)
 # and all examples. No GPU or libwgpu_native.so required; catches API drift at
 # compile time. Run via: pixi run check-compile
-check-compile = { cmd = "bash scripts/check-compile.sh", depends-on = ["build-callbacks", "build-callback-probe"] }
+check-compile = { cmd = "bash scripts/check-compile.sh", depends-on = ["build-callback-probe"] }
 # Verify every wgpu-native symbol the binding resolves is exported by the .so.
 # Catches ABI drift that check-compile cannot see (symbols resolve lazily).
 check-symbols = { cmd = "bash scripts/check-symbols.sh" }
@@ -132,53 +132,55 @@ check-recipe = { cmd = "bash scripts/check-recipe.sh" }
 check-consume-channel = { cmd = "bash scripts/check-consume-channel.sh" }
 
 # Run all non-GPU tests
-test = { cmd = "mojo run -I . tests/test_types.mojo && mojo run -I . tests/test_alloc_guard.mojo && mojo run -I . tests/test_handle_newtypes.mojo && mojo run -I . tests/test_lifetimes_string_view.mojo && mojo run -I . tests/test_structs.mojo && mojo run -I . tests/test_native_ext.mojo && mojo run -I . tests/test_callback_abi.mojo && mojo run -I . tests/test_callback_slot.mojo && mojo run -I . tests/test_input_state.mojo && mojo run -I . tests/test_public_surface.mojo && mojo run -I . tests/test_descriptors.mojo", depends-on = ["build-callbacks", "build-callback-probe"] }
+test = { cmd = "mojo run -I . tests/test_types.mojo && mojo run -I . tests/test_alloc_guard.mojo && mojo run -I . tests/test_handle_newtypes.mojo && mojo run -I . tests/test_lifetimes_string_view.mojo && mojo run -I . tests/test_structs.mojo && mojo run -I . tests/test_native_ext.mojo && mojo run -I . tests/test_callback_abi.mojo && mojo run -I . tests/test_callback_slot.mojo && mojo run -I . tests/test_input_state.mojo && mojo run -I . tests/test_public_surface.mojo && mojo run -I . tests/test_descriptors.mojo", depends-on = ["build-callback-probe"] }
 
 # Run only non-GPU tests (no hardware required)
-test-types       = { cmd = "mojo run -I . tests/test_types.mojo", depends-on = ["build-callbacks"] }
-test-public-surface = { cmd = "mojo run -I . tests/test_public_surface.mojo", depends-on = ["build-callbacks"] }
-test-input-state = { cmd = "mojo run -I . tests/test_input_state.mojo", depends-on = ["build-callbacks"] }
-test-alloc-guard = { cmd = "mojo run -I . tests/test_alloc_guard.mojo", depends-on = ["build-callbacks"] }
-test-handle-newtypes = { cmd = "mojo run -I . tests/test_handle_newtypes.mojo", depends-on = ["build-callbacks"] }
-test-lifetimes-string-view = { cmd = "mojo run -I . tests/test_lifetimes_string_view.mojo", depends-on = ["build-callbacks"] }
-test-structs     = { cmd = "mojo run -I . tests/test_structs.mojo", depends-on = ["build-callbacks"] }
-test-native-ext  = { cmd = "mojo run -I . tests/test_native_ext.mojo", depends-on = ["build-callbacks"] }
+test-types       = "mojo run -I . tests/test_types.mojo"
+test-public-surface = "mojo run -I . tests/test_public_surface.mojo"
+test-input-state = "mojo run -I . tests/test_input_state.mojo"
+# Needs a display server; headless: xvfb-run -a pixi run test-glfw-input
+test-glfw-input  = "mojo run -I . tests/test_glfw_input.mojo"
+test-alloc-guard = "mojo run -I . tests/test_alloc_guard.mojo"
+test-handle-newtypes = "mojo run -I . tests/test_handle_newtypes.mojo"
+test-lifetimes-string-view = "mojo run -I . tests/test_lifetimes_string_view.mojo"
+test-structs     = "mojo run -I . tests/test_structs.mojo"
+test-native-ext  = "mojo run -I . tests/test_native_ext.mojo"
 
 # Run GPU-requiring tests individually
-test-instance    = { cmd = "mojo run -I . tests/test_instance.mojo", depends-on = ["build-callbacks"] }
-test-device      = { cmd = "mojo run -I . tests/test_device.mojo", depends-on = ["build-callbacks"] }
-test-buffer      = { cmd = "mojo run -I . tests/test_buffer.mojo", depends-on = ["build-callbacks"] }
-test-shader      = { cmd = "mojo run -I . tests/test_shader.mojo", depends-on = ["build-callbacks"] }
-test-bind-group  = { cmd = "mojo run -I . tests/test_bind_group.mojo", depends-on = ["build-callbacks"] }
-test-compute     = { cmd = "mojo run -I . tests/test_compute_pipeline.mojo", depends-on = ["build-callbacks"] }
-test-texture     = { cmd = "mojo run -I . tests/test_texture.mojo", depends-on = ["build-callbacks"] }
-test-texture-sample = { cmd = "mojo run -I . tests/test_texture_sample.mojo", depends-on = ["build-callbacks"] }
-test-sampler     = { cmd = "mojo run -I . tests/test_sampler.mojo", depends-on = ["build-callbacks"] }
-test-command     = { cmd = "mojo run -I . tests/test_command_encoder.mojo", depends-on = ["build-callbacks"] }
-test-pipeline-layout = { cmd = "mojo run -I . tests/test_pipeline_layout.mojo", depends-on = ["build-callbacks"] }
-test-error-scope    = { cmd = "mojo run -I . tests/test_error_scope.mojo",   depends-on = ["build-callbacks"] }
-test-preflight      = { cmd = "mojo run -I . tests/test_preflight.mojo",     depends-on = ["build-callbacks"] }
-test-add-ref        = { cmd = "mojo run -I . tests/test_add_ref.mojo",       depends-on = ["build-callbacks"] }
-test-spirv          = { cmd = "mojo run -I . tests/test_spirv.mojo",         depends-on = ["build-callbacks"] }
-test-log-bridge     = { cmd = "mojo run -I . tests/test_log_bridge.mojo",    depends-on = ["build-callbacks"] }
-test-debug-groups   = { cmd = "mojo run -I . tests/test_debug_groups.mojo",  depends-on = ["build-callbacks"] }
-test-query-set      = { cmd = "mojo run -I . tests/test_query_set.mojo",     depends-on = ["build-callbacks"] }
-test-render-pipeline = { cmd = "mojo run -I . tests/test_render_pipeline.mojo", depends-on = ["build-callbacks"] }
-test-gpu-compile    = { cmd = "mojo run -I . tests/test_gpu_compile.mojo",   depends-on = ["build-callbacks"] }
-test-render-bundle  = { cmd = "mojo run -I . tests/test_render_bundle.mojo", depends-on = ["build-callbacks"] }
-test-native-v29    = { cmd = "mojo run -I . tests/test_native_v29_0_1.mojo", depends-on = ["build-callbacks"] }
-test-async         = { cmd = "mojo run -I . tests/test_async.mojo",         depends-on = ["build-callbacks"] }
-test-capture       = { cmd = "mojo run -I . tests/test_capture.mojo",       depends-on = ["build-callbacks"] }
+test-instance    = "mojo run -I . tests/test_instance.mojo"
+test-device      = "mojo run -I . tests/test_device.mojo"
+test-buffer      = "mojo run -I . tests/test_buffer.mojo"
+test-shader      = "mojo run -I . tests/test_shader.mojo"
+test-bind-group  = "mojo run -I . tests/test_bind_group.mojo"
+test-compute     = "mojo run -I . tests/test_compute_pipeline.mojo"
+test-texture     = "mojo run -I . tests/test_texture.mojo"
+test-texture-sample = "mojo run -I . tests/test_texture_sample.mojo"
+test-sampler     = "mojo run -I . tests/test_sampler.mojo"
+test-command     = "mojo run -I . tests/test_command_encoder.mojo"
+test-pipeline-layout = "mojo run -I . tests/test_pipeline_layout.mojo"
+test-error-scope    = "mojo run -I . tests/test_error_scope.mojo"
+test-preflight      = "mojo run -I . tests/test_preflight.mojo"
+test-add-ref        = "mojo run -I . tests/test_add_ref.mojo"
+test-spirv          = "mojo run -I . tests/test_spirv.mojo"
+test-log-capture    = "mojo run -I . tests/test_log_capture.mojo"
+test-debug-groups   = "mojo run -I . tests/test_debug_groups.mojo"
+test-query-set      = "mojo run -I . tests/test_query_set.mojo"
+test-render-pipeline = "mojo run -I . tests/test_render_pipeline.mojo"
+test-gpu-compile    = "mojo run -I . tests/test_gpu_compile.mojo"
+test-render-bundle  = "mojo run -I . tests/test_render_bundle.mojo"
+test-native-v29    = "mojo run -I . tests/test_native_v29_0_1.mojo"
+test-async         = "mojo run -I . tests/test_async.mojo"
+test-capture       = "mojo run -I . tests/test_capture.mojo"
 
-test-callback-slot  = { cmd = "mojo run -I . tests/test_callback_slot.mojo", depends-on = ["build-callbacks"] }
+test-callback-slot  = "mojo run -I . tests/test_callback_slot.mojo"
 
 # Callback ABI test (non-GPU)
 test-callback-abi   = { cmd = "mojo run -I . tests/test_callback_abi.mojo", depends-on = ["build-callback-probe"] }
 
 # -D WGPU_LINK=static (issue #13): every wgpu call is an external_call and the
 # binary links libwgpu_native at build time. Built with `mojo build`, then run.
-test-static     = { cmd = "bash scripts/test-static.sh --non-gpu", depends-on = ["build-callbacks", "build-callback-probe"] }
-test-static-gpu = { cmd = "bash scripts/test-static.sh --gpu",     depends-on = ["build-callbacks"] }
+test-static     = { cmd = "bash scripts/test-static.sh --non-gpu", depends-on = ["build-callback-probe"] }
+test-static-gpu = "bash scripts/test-static.sh --gpu"
 # Static-mode IR must declare the wgpu symbols and contain no dlopen path.
 check-static-ir = { cmd = "bash scripts/check-static-ir.sh" }
 # What c_fn_ptr yields on wasm64 (table index; by-value-struct callbacks mismatch
@@ -201,27 +203,27 @@ check-webgpu-js = { cmd = "python3 scripts/gen_webgpu_js.py --check" }
 check-enum-strings = { cmd = "python3 scripts/gen_enum_strings.py --check" }
 
 # Hello Triangle quickstart
-hello             = { cmd = "mojo run -I . hello.mojo", depends-on = ["build-callbacks"] }
+hello             = "mojo run -I . hello.mojo"
 
 # Examples
-example-enumerate = { cmd = "mojo run -I . examples/enumerate_adapters.mojo", depends-on = ["build-callbacks"] }
-example-compute   = { cmd = "mojo run -I . examples/compute_add.mojo", depends-on = ["build-callbacks"] }
-example-clear     = { cmd = "mojo run -I . examples/clear_screen.mojo", depends-on = ["build-callbacks"] }
-example-triangle  = { cmd = "mojo run -I . examples/triangle_window.mojo", depends-on = ["build-callbacks"] }
-example-input     = { cmd = "mojo run -I . examples/input_demo.mojo", depends-on = ["build-callbacks"] }
-example-texture-sample = { cmd = "mojo run -I . examples/texture_sample.mojo", depends-on = ["build-callbacks"] }
-example-native-extensions = { cmd = "mojo run -I . examples/native_extensions.mojo", depends-on = ["build-callbacks"] }
-example-fire-sim  = { cmd = "mojo run -I . examples/fire_simulation.mojo", depends-on = ["build-callbacks"] }
-example-plasma    = { cmd = "mojo run -I . examples/plasma.mojo", depends-on = ["build-callbacks"] }
-example-metaballs = { cmd = "mojo run -I . examples/metaballs.mojo", depends-on = ["build-callbacks"] }
-example-raymarch  = { cmd = "mojo run -I . examples/raymarch.mojo", depends-on = ["build-callbacks"] }
+example-enumerate = "mojo run -I . examples/enumerate_adapters.mojo"
+example-compute   = "mojo run -I . examples/compute_add.mojo"
+example-clear     = "mojo run -I . examples/clear_screen.mojo"
+example-triangle  = "mojo run -I . examples/triangle_window.mojo"
+example-input     = "mojo run -I . examples/input_demo.mojo"
+example-texture-sample = "mojo run -I . examples/texture_sample.mojo"
+example-native-extensions = "mojo run -I . examples/native_extensions.mojo"
+example-fire-sim  = "mojo run -I . examples/fire_simulation.mojo"
+example-plasma    = "mojo run -I . examples/plasma.mojo"
+example-metaballs = "mojo run -I . examples/metaballs.mojo"
+example-raymarch  = "mojo run -I . examples/raymarch.mojo"
 # Headless: render showcase frames on the GPU + assemble README GIFs (needs a GPU).
-render-gifs = { cmd = "mojo run -I . tools/render_shader_gif.mojo && bash scripts/make-gifs.sh", depends-on = ["build-callbacks"] }
+render-gifs = "mojo run -I . tools/render_shader_gif.mojo && bash scripts/make-gifs.sh"
 
 # New Layer 3 GPU facade examples
-example-compute-v2 = { cmd = "mojo run -I . examples/compute_add_v2.mojo", depends-on = ["build-callbacks"] }
+example-compute-v2 = "mojo run -I . examples/compute_add_v2.mojo"
 # The web triangle app, natively (GLFW window); the browser build is `build-web`.
-example-web-triangle-native = { cmd = "mojo run -I . -I examples/web examples/web/triangle_native.mojo", depends-on = ["build-callbacks"] }
+example-web-triangle-native = "mojo run -I . -I examples/web examples/web/triangle_native.mojo"
 examples-input    = { cmd = "pixi run example-input" }
 
 

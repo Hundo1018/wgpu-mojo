@@ -1,97 +1,94 @@
 """
-tests/test_glfw_input.mojo — Integration test for GLFW input bindings.
-Requires a display server (Wayland or X11) and libglfw.so.
-Creates a hidden window, exercises polling APIs, and verifies the event queue
-bridge loads and returns no spurious events.
+GLFW input bindings: the polling calls, and events from GLFW's callbacks to `next_input_event()`.
+
+Requires a display server (Wayland or X11; Xvfb will do) and libglfw.so.
 """
 
-from std.testing import assert_equal, assert_true, assert_false
 from std.memory import OpaquePointer
+from std.testing import assert_equal, assert_false, assert_true
 from rendercanvas.cptr import raw_alloc
 from rendercanvas.glfw import (
-    GLFWLib, MojoInputEvent, InputEventType,
+    GLFWLib, INPUT_QUEUE_LEN, InputEventType,
+    _on_cursor_pos, _on_key, _on_mouse_button, _on_scroll,
     GLFW_CLIENT_API, GLFW_NO_API, GLFW_RESIZABLE, GLFW_FALSE, GLFW_TRUE,
-    GLFW_PRESS, GLFW_RELEASE,
-    GLFW_KEY_A, GLFW_KEY_ESCAPE,
-    GLFW_MOUSE_BUTTON_LEFT,
+    GLFW_PRESS, GLFW_RELEASE, GLFW_MOD_SHIFT,
+    GLFW_KEY_A,
+    GLFW_MOUSE_BUTTON_LEFT, GLFW_MOUSE_BUTTON_RIGHT,
     GLFW_CURSOR,
 )
 
 
-def test_glfw_input_integration() raises:
-    """Single GLFW lifecycle: polling APIs + event queue verification.
-
-    NOTE: glfwInit()/glfwTerminate() can only be called once per process on
-    Wayland (GTK types cannot be re-registered), so all checks share one
-    init/terminate pair.
-    """
+def main() raises:
+    """One GLFW lifecycle for every check: on Wayland glfwInit()/glfwTerminate()
+    can be called only once per process (GTK types cannot be re-registered)."""
     var glfw = GLFWLib()
-    var ok = glfw.init()
-    assert_equal(ok, GLFW_TRUE)
-
+    assert_equal(glfw.init(), GLFW_TRUE)
     glfw.window_hint(GLFW_CLIENT_API, GLFW_NO_API)
     glfw.window_hint(GLFW_RESIZABLE, GLFW_FALSE)
-
-    # ── Part 1: Polling APIs ────────────────────────────────────────────
-    var title = String("test_input")
-    var title_bytes = title.as_bytes()
-    var raw = Pointer(title_bytes.unsafe_ptr()).unsafe_bitcast[NoneType]()
-    var title_ptr = rebind[OpaquePointer[MutUnsafeUntrackedOrigin]](raw)
-    var window = glfw.create_window(Int32(1), Int32(1), title_ptr)
-    _ = title_bytes
+    var title = String("test_input\0")
+    var title_ptr = rebind[OpaquePointer[MutUnsafeUntrackedOrigin]](title.unsafe_ptr().unsafe_bitcast[NoneType]())
+    var window = glfw.create_window(64, 64, title_ptr)
+    _ = title
     assert_true(Bool(window))
 
-    # Exercise polling functions — should not crash
-    var key_state = glfw.get_key(window, GLFW_KEY_A)
-    assert_equal(key_state, GLFW_RELEASE)  # no key pressed
+    assert_equal(glfw.get_key(window, GLFW_KEY_A), GLFW_RELEASE)
+    assert_equal(glfw.get_mouse_button(window, GLFW_MOUSE_BUTTON_LEFT), GLFW_RELEASE)
+    var x = raw_alloc[Float64](1)
+    var y = raw_alloc[Float64](1)
+    glfw.get_cursor_pos(window, x, y)  # undefined for a new window: must only not crash
+    x.unsafe_free()
+    y.unsafe_free()
+    assert_true(glfw.get_input_mode(window, GLFW_CURSOR) > 0)
+    print("  PASS: polling calls")
 
-    var btn_state = glfw.get_mouse_button(window, GLFW_MOUSE_BUTTON_LEFT)
-    assert_equal(btn_state, GLFW_RELEASE)
-
-    var cx_p = raw_alloc[Float64](1)
-    var cy_p = raw_alloc[Float64](1)
-    glfw.get_cursor_pos(window, cx_p, cy_p)
-    # Cursor pos is undefined for newly created window; just check it doesn't crash
-    _ = cx_p[]
-    _ = cy_p[]
-    cx_p.unsafe_free()
-    cy_p.unsafe_free()
-
-    var cursor_mode = glfw.get_input_mode(window, GLFW_CURSOR)
-    assert_true(cursor_mode > Int32(0))  # should be GLFW_CURSOR_NORMAL (0x34001)
-
-    print("  PASS: polling_apis")
-
-    # ── Part 2: Event queue (same window) ───────────────────────────────
     glfw.install_input_callbacks(window)
-
-    # Poll once to let GLFW process — should produce no input events
     glfw.poll_events()
+    while glfw.next_input_event():
+        pass  # some compositors report a cursor position when the window appears
+    assert_equal(glfw.input_queue_count(), 0)
 
-    var count = glfw.input_queue_count()
-    # On some compositors a cursor_pos event may fire when window appears;
-    # we just verify count is small (not a flood of spurious events)
-    assert_true(count < Int32(10))
+    # As GLFW calls them, so the events go through the window's user pointer.
+    _on_key(window, GLFW_KEY_A, 38, GLFW_PRESS, GLFW_MOD_SHIFT)
+    _on_mouse_button(window, GLFW_MOUSE_BUTTON_RIGHT, GLFW_RELEASE, 0)
+    _on_cursor_pos(window, 12.5, 7.25)
+    _on_scroll(window, 0.0, -1.5)
+    assert_equal(glfw.input_queue_count(), 4)
+    var key = glfw.next_input_event().value()
+    assert_equal(key.type, InputEventType.KEY)
+    assert_equal(key.key_or_button, GLFW_KEY_A)
+    assert_equal(key.action, GLFW_PRESS)
+    assert_equal(key.mods, GLFW_MOD_SHIFT)
+    var button = glfw.next_input_event().value()
+    assert_equal(button.type, InputEventType.MOUSE_BUTTON)
+    assert_equal(button.key_or_button, GLFW_MOUSE_BUTTON_RIGHT)
+    assert_equal(button.action, GLFW_RELEASE)
+    var cursor = glfw.next_input_event().value()
+    assert_equal(cursor.type, InputEventType.CURSOR_POS)
+    assert_equal(cursor.x, 12.5)
+    assert_equal(cursor.y, 7.25)
+    var scroll = glfw.next_input_event().value()
+    assert_equal(scroll.type, InputEventType.SCROLL)
+    assert_equal(scroll.x, 0.0)
+    assert_equal(scroll.y, -1.5)
+    assert_false(glfw.next_input_event())
+    print("  PASS: every event kind arrives in order with its fields")
 
-    # Drain any events that appeared
-    var evt = raw_alloc[MojoInputEvent](1)
-    var drained = 0
-    while Bool(glfw.poll_input_event(evt)):
-        drained += 1
-    evt.unsafe_free()
+    # A full queue pushes the oldest event out.
+    for i in range(INPUT_QUEUE_LEN + 5):
+        _on_cursor_pos(window, Float64(i), 0.0)
+    assert_equal(glfw.input_queue_count(), INPUT_QUEUE_LEN)
+    assert_equal(glfw.next_input_event().value().x, 5.0)
+    while glfw.next_input_event():
+        pass
+    print("  PASS: a full queue keeps the newest events")
 
-    # After draining, queue must be empty
-    assert_equal(glfw.input_queue_count(), Int32(0))
+    # The handle can move after the callbacks are installed.
+    var moved = glfw^
+    _on_scroll(window, 3.0, 0.0)
+    assert_equal(moved.next_input_event().value().x, 3.0)
+    print("  PASS: the queue stays put when the handle moves")
 
-    print("  PASS: event_queue_empty")
-
-    # ── Cleanup ─────────────────────────────────────────────────────────
-    glfw.remove_input_callbacks(window)
-    glfw.destroy_window(window)
-    glfw.terminate()
-    _ = glfw^
-
-
-def main() raises:
-    test_glfw_input_integration()
+    moved.remove_input_callbacks(window)
+    moved.destroy_window(window)
+    moved.terminate()
     print("All test_glfw_input tests passed")

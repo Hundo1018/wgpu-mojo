@@ -31,9 +31,6 @@ path = "$RECIPE_DIR/rendercanvas"
 # wgpu package must be findable at compile time; adjust if wgpu-mojo is installed elsewhere.
 extra-args = ["-I", "$RECIPE_DIR", "-I", "$RECIPE_DIR/.."]
 
-[package.build.config]
-compilers = ["c", "cxx", "gcc"]
-
 [package.host-dependencies]
 mojo-compiler = ">=1.3.0,<2"
 
@@ -44,9 +41,8 @@ mojo-compiler = ">=1.3.0,<2"
 mojo-compiler = ">=1.3.0,<2"
 
 [activation]
-# Make ffi/lib discoverable when running from the repo (dev mode).
-# Conda-installed users rely on $CONDA_PREFIX/lib being in the search path.
-env = { LD_LIBRARY_PATH = "ffi/lib:$CONDA_PREFIX/lib:$LD_LIBRARY_PATH", DYLD_LIBRARY_PATH = "ffi/lib:$CONDA_PREFIX/lib:$DYLD_LIBRARY_PATH" }
+# libglfw is opened by name at run time.
+env = { LD_LIBRARY_PATH = "$CONDA_PREFIX/lib:$LD_LIBRARY_PATH", DYLD_LIBRARY_PATH = "$CONDA_PREFIX/lib:$DYLD_LIBRARY_PATH" }
 
 [dependencies]
 mojo = ">=1.3.0,<2"
@@ -56,15 +52,12 @@ glfw = ">=3.4,<4"
 # wgpu-mojo = ">=0.2"
 
 [tasks]
-# Build the GLFW input callback bridge
-build-callbacks = "mkdir -p ffi/lib && gcc -shared -fPIC -o ffi/lib/libglfw_input_cb.so ffi/glfw_input_callbacks.c -L$CONDA_PREFIX/lib -lglfw -Wl,-rpath,'$ORIGIN' -Wl,-rpath,$CONDA_PREFIX/lib"
-
 # Run all non-GPU tests (no display server required).
 # -I . resolves rendercanvas.* ; -I ../wgpu-mojo resolves wgpu.* for canvas.mojo.
-test = { cmd = "mojo run -I . -I ../wgpu-mojo tests/test_glfw_constants.mojo && mojo run -I . -I ../wgpu-mojo tests/test_input_state.mojo", depends-on = ["build-callbacks"] }
+test = "mojo run -I . -I ../wgpu-mojo tests/test_glfw_constants.mojo && mojo run -I . -I ../wgpu-mojo tests/test_input_state.mojo"
 
-test-glfw-constants = { cmd = "mojo run -I . -I ../wgpu-mojo tests/test_glfw_constants.mojo", depends-on = ["build-callbacks"] }
-test-input-state    = { cmd = "mojo run -I . -I ../wgpu-mojo tests/test_input_state.mojo",    depends-on = ["build-callbacks"] }
+test-glfw-constants = "mojo run -I . -I ../wgpu-mojo tests/test_glfw_constants.mojo"
+test-input-state    = "mojo run -I . -I ../wgpu-mojo tests/test_input_state.mojo"
 
 # Integration test: requires a running display server (Wayland or X11) and GLFW
-test-glfw-input = { cmd = "mojo run -I . -I ../wgpu-mojo tests/test_glfw_input.mojo", depends-on = ["build-callbacks"] }
+test-glfw-input = "mojo run -I . -I ../wgpu-mojo tests/test_glfw_input.mojo"

@@ -36,6 +36,7 @@ def api_index() -> String:
   Adapter.create_surface_wayland() — create a Surface from Wayland display + wl_surface
   Adapter.create_surface_xlib()    — create a Surface from X11 Display* + Window id
   set_log_level(level)        — set wgpu-native log verbosity (0=Off … 5=Trace)
+  LogCapture(level)           — keep wgpu-native's log for drain() (wgpu.diagnostics)
   preflight()                 — diagnostic string: library paths, adapter list
 
 ## RAII wrappers (own GPU objects; release on drop)

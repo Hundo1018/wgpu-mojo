@@ -58,7 +58,7 @@ channels = [
 pixi add wgpu-mojo
 ```
 
-That is the whole install. The package ships both compiled C bridges and pulls
+That is the whole install. The package is Mojo only and pulls
 `wgpu-native` and `glfw` in as ordinary conda dependencies, so there is no
 post-install script and nothing to download by hand.
 
@@ -76,14 +76,10 @@ preview  = ["pixi-build"]
 
 ```bash
 pixi add --git https://github.com/Hundo1018/wgpu-mojo wgpu-mojo
-pixi run bash -c "curl -fsSL https://raw.githubusercontent.com/Hundo1018/wgpu-mojo/main/scripts/setup-native.sh | bash"
 ```
 
-The second command compiles the two C callback bridges. It is needed on this
-path and not on Option A because `pixi-build-mojo` — the backend that builds a
-git source dependency — packages Mojo code only and cannot compile C.
-`wgpu-native` and `glfw` still arrive as normal dependencies, so the script
-downloads a library only if one is genuinely missing.
+Here too `wgpu-native` and `glfw` arrive as normal dependencies, and the package
+is compiled from source by your own Mojo.
 
 ### Check it works
 
@@ -298,9 +294,6 @@ mojo build -D WGPU_LINK=static -I . \
 
 - Build with `mojo build`, not `mojo run`: the JIT can't resolve wgpu symbols
   that nothing has loaded.
-- The log bridge (`wgpu.diagnostics` log functions) needs
-  `ffi/lib/libwgpu_mojo_cb.a` on the link line, which `pixi run build-callbacks`
-  produces. Programs that don't call it import none of its symbols.
 - Scope: this covers the wgpu-native path only. The GLFW canvas still dlopens
   GLFW.
 - The define is read when the consumer compiles, so it also works through the
@@ -439,15 +432,13 @@ device.poll(True)
 ```bash
 git clone https://github.com/Hundo1018/wgpu-mojo
 cd wgpu-mojo
-pixi run build-callbacks   # download wgpu-native + compile the C bridges
+pixi run setup-native      # download wgpu-native (once)
 pixi run test              # non-GPU unit tests (no hardware needed)
 pixi run check-compile     # compile-check every test & example
 pixi run hello             # GPU smoke test — RGB triangle window
 ```
 
-`build-callbacks` does the same job as `setup-native.sh`, but reads the native version from
-[`ffi/wgpu-native-meta/wgpu-native-git-tag`](ffi/wgpu-native-meta/wgpu-native-git-tag) and
-uses the bridge sources already in the repo. See [`docs/CI_CD.md`](docs/CI_CD.md) for the
+See [`docs/CI_CD.md`](docs/CI_CD.md) for the
 full CI/release pipeline.
 
 ### Drivers & platforms

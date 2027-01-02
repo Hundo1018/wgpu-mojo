@@ -18,8 +18,11 @@ Usage:
     glfw.terminate()
 """
 
+from wgpu._backend.wgpu_native.callbacks import c_fn_ptr
 from wgpu._backend.wgpu_native.cptr import COpaquePtr
+from std.collections import Deque
 from std.ffi import OwnedDLHandle
+from std.memory import OwnedPointer
 
 
 # ---------------------------------------------------------------------------
@@ -148,7 +151,6 @@ comptime GLFW_KEY_RIGHT_SUPER:   Int32 = 347
 comptime GLFW_KEY_LAST: Int32 = 348
 
 comptime _GLFW_LIB = "libglfw.so"
-comptime _GLFW_INPUT_CB_LIB = "libglfw_input_cb.so"
 
 
 # ---------------------------------------------------------------------------
@@ -156,18 +158,24 @@ comptime _GLFW_INPUT_CB_LIB = "libglfw_input_cb.so"
 # ---------------------------------------------------------------------------
 
 struct GLFWLib(Movable):
-    """Dynamically loaded libglfw.so; mirrors the pattern in WGPULib."""
+    """Dynamically loaded libglfw.so; mirrors the pattern in WGPULib.
+
+    Also holds the input events of the window `install_input_callbacks` was
+    given, so it must outlive that window's callbacks: destroy the window, or
+    call `remove_input_callbacks`, first.
+    """
 
     var _lib: OwnedDLHandle
-    var _input_cb: OwnedDLHandle
+    # On the heap: the window holds its address while this object may move.
+    var _events: OwnedPointer[InputQueue]
 
     def __init__(out self) raises:
         self._lib = OwnedDLHandle(_GLFW_LIB)
-        self._input_cb = OwnedDLHandle(_GLFW_INPUT_CB_LIB)
+        self._events = OwnedPointer(InputQueue(maxlen=INPUT_QUEUE_LEN))
 
     def __init__(out self, *, deinit move: Self):
         self._lib = move._lib^
-        self._input_cb = move._input_cb^
+        self._events = move._events^
 
     def __deinit__(deinit self):
         pass  # OwnedDLHandle handles dlclose
@@ -279,44 +287,52 @@ struct GLFWLib(Movable):
         """Get current input mode value."""
         return self._lib.call["glfwGetInputMode", Int32](window, mode)
 
-    # --- C callback bridge (event queue) --------------------------------
+    # --- Input events ---------------------------------------------------
 
-    def install_input_callbacks(self, window: COpaquePtr):
-        """Install all GLFW input callbacks (key, mouse button, cursor, scroll).
-
-        Events are pushed to a ring buffer in C; drain with poll_input_event().
-        """
-        self._input_cb.call["mojo_glfw_install_input_callbacks"](window)
+    def install_input_callbacks(mut self, window: COpaquePtr):
+        """Queue the window's key, mouse button, cursor and scroll events for
+        `next_input_event()`. Takes the window's user pointer."""
+        var queue = Pointer(to=self._events[]).unsafe_bitcast[NoneType]()
+        self._lib.call["glfwSetWindowUserPointer"](window, queue)
+        self._set_input_callbacks(
+            window, c_fn_ptr(_on_key), c_fn_ptr(_on_mouse_button),
+            c_fn_ptr(_on_cursor_pos), c_fn_ptr(_on_scroll),
+        )
 
     def remove_input_callbacks(self, window: COpaquePtr):
-        """Remove all GLFW input callbacks (set to NULL)."""
-        self._input_cb.call["mojo_glfw_remove_input_callbacks"](window)
+        """Stop queueing the window's events."""
+        self._set_input_callbacks(window, None, None, None, None)
 
-    def poll_input_event(self, out_ptr: Pointer[MojoInputEvent, _]) -> Int32:
-        """Pop one event from the C-side ring buffer.
+    def _set_input_callbacks(
+        self, window: COpaquePtr,
+        key: COpaquePtr, mouse_button: COpaquePtr, cursor_pos: COpaquePtr, scroll: COpaquePtr,
+    ):
+        _ = self._lib.call["glfwSetKeyCallback", COpaquePtr](window, key)
+        _ = self._lib.call["glfwSetMouseButtonCallback", COpaquePtr](window, mouse_button)
+        _ = self._lib.call["glfwSetCursorPosCallback", COpaquePtr](window, cursor_pos)
+        _ = self._lib.call["glfwSetScrollCallback", COpaquePtr](window, scroll)
 
-        Returns 1 if an event was written to out_ptr, 0 if queue empty.
-        """
-        return self._input_cb.call["mojo_input_poll_event", Int32](out_ptr)
+    def next_input_event(mut self) -> Optional[MojoInputEvent]:
+        """The oldest queued event, or None when there is none."""
+        if len(self._events[]) == 0:
+            return None
+        try:
+            return self._events[].popleft()
+        except:
+            return None  # unreachable: not empty
 
-    def input_queue_count(self) -> Int32:
-        """Number of pending events in the C-side ring buffer."""
-        return self._input_cb.call["mojo_input_queue_count", Int32]()
+    def input_queue_count(self) -> Int:
+        """How many events are queued."""
+        return len(self._events[])
 
 
 # ---------------------------------------------------------------------------
-# MojoInputEvent — matches the C struct in ffi/glfw_input_callbacks.c
+# MojoInputEvent — one queued event
 # ---------------------------------------------------------------------------
 
 @fieldwise_init
 struct MojoInputEvent(TrivialRegisterPassable):
-    """Event from the GLFW callback bridge ring buffer.
-
-    Fields match the C layout (all 8-byte aligned):
-      int32 type, int32 key_or_button, int32 action, int32 mods,
-      float64 x, float64 y
-    Total: 32 bytes.
-    """
+    """One input event; which fields mean something depends on `type`."""
     var type: Int32           # InputEventType: 1=key, 2=mouse_button, 3=cursor_pos, 4=scroll, 5=axis
     var key_or_button: Int32  # GLFW key code, mouse button ID, or axis index (AXIS)
     var action: Int32         # GLFW_PRESS / GLFW_RELEASE / GLFW_REPEAT, or device index (AXIS)
@@ -334,3 +350,48 @@ struct InputEventType:
     # Analog axis: key_or_button = axis index, action = device index,
     # x = value (-1..1, 0..1 for triggers), y unused.
     comptime AXIS: Int32 = 5
+
+
+# ---------------------------------------------------------------------------
+# Callbacks — GLFW calls them from glfwPollEvents, on the thread that polls
+# ---------------------------------------------------------------------------
+
+comptime INPUT_QUEUE_LEN = 256
+"""Events the queue holds; one more pushes the oldest out."""
+
+comptime InputQueue = Deque[MojoInputEvent]
+
+
+def _push(window: COpaquePtr, event: MojoInputEvent):
+    """Append to the queue `install_input_callbacks` left in the window's user pointer.
+
+    GLFW gives a callback the window and nothing else, and the function that
+    reads the user pointer is in a library opened at run time, so it is looked
+    up by name among the libraries this process has loaded.
+    """
+    try:
+        var process = OwnedDLHandle()
+        var queue = process.call["glfwGetWindowUserPointer", COpaquePtr](window)
+        queue.value().unsafe_bitcast[InputQueue]()[].append(event)
+    except:
+        pass  # unreachable: GLFW is calling, so it is loaded
+
+
+# C typedef: GLFWkeyfun
+def _on_key(window: COpaquePtr, key: Int32, scancode: Int32, action: Int32, mods: Int32) abi("C"):
+    _push(window, MojoInputEvent(InputEventType.KEY, key, action, mods, 0, 0))
+
+
+# C typedef: GLFWmousebuttonfun
+def _on_mouse_button(window: COpaquePtr, button: Int32, action: Int32, mods: Int32) abi("C"):
+    _push(window, MojoInputEvent(InputEventType.MOUSE_BUTTON, button, action, mods, 0, 0))
+
+
+# C typedef: GLFWcursorposfun
+def _on_cursor_pos(window: COpaquePtr, x: Float64, y: Float64) abi("C"):
+    _push(window, MojoInputEvent(InputEventType.CURSOR_POS, 0, 0, 0, x, y))
+
+
+# C typedef: GLFWscrollfun
+def _on_scroll(window: COpaquePtr, dx: Float64, dy: Float64) abi("C"):
+    _push(window, MojoInputEvent(InputEventType.SCROLL, 0, 0, 0, dx, dy))

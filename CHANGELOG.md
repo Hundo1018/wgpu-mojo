@@ -43,6 +43,21 @@ upstream's own version bump looks. wgpu-native renumbered its entire
 - A mapped range that wgpu returns as NULL (offset or size outside what was
   mapped) now raises instead of handing back a null pointer.
 
+- **No C code is built any more.** wgpu-native's log and GLFW's input events
+  arrive in Mojo functions, so `libwgpu_mojo_cb` and `libglfw_input_cb` are
+  gone, and so is the second command of the git install.
+  `pixi run build-callbacks` is now `pixi run setup-native` and only downloads
+  wgpu-native into a development checkout.
+- **The log is an object**: `var log = LogCapture(WGPULogLevel.Warn)`, then
+  `log.drain()`, `log.dropped()` and `log.set_level()`, in place of
+  `install_log_callback()`, `drain_log()` and `log_dropped_count()`. Destroying
+  it gives the log back. Messages are no longer cut at 511 bytes, and the queue
+  holds 256 of them, not 255.
+- `GLFWLib.next_input_event()` returns an `Optional[MojoInputEvent]`; it
+  replaces `poll_input_event(out_ptr)`. `input_queue_count()` returns an `Int`.
+  `install_input_callbacks()` uses the window's GLFW user pointer. An event costs
+  about 0.15 µs to queue (measured on Linux x86-64).
+
 ### Removed
 
 - `null_opaque()`, `null_ptr[T]()`, `null_any_ptr[T]()` and `NullablePointer`.

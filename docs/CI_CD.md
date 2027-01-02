@@ -121,7 +121,7 @@ self-hosted runner on a machine with a GPU.
 On a workstation with a GPU, run any GPU task directly:
 
 ```bash
-pixi run build-callbacks       # one-time: native lib + C bridges
+pixi run setup-native          # one-time: wgpu-native
 pixi run test-buffer           # or test-compute, test-texture, ...
 pixi run example-fire-sim      # windowed demo
 ```
@@ -137,7 +137,7 @@ pixi run test-compute
 ## Releasing a version
 
 The package is built from [conda.recipe/recipe.yaml](../conda.recipe/recipe.yaml)
-with rattler-build. It contains the compiled `wgpu` package and both C bridges;
+with rattler-build. It contains the compiled `wgpu` package;
 `libwgpu_native` and `libglfw` are **not** bundled — they are declared runtime
 dependencies resolved from conda-forge, which is what makes `pixi add wgpu-mojo`
 sufficient on its own without making this repo the distributor of someone else's
@@ -197,8 +197,8 @@ declines the platforms this project does not test.
 ## Two build mechanisms (don't conflate them)
 
 - **`pixi-build-mojo`** (configured under `[package.build]` in `pixi.toml`) is what
-  `pixi add --git`/`--path` triggers. It packages **only the compiled `wgpu` package** — it does
-  **not** bundle native `.so` files, so consumers still run `setup-native.sh`. This is
+  `pixi add --git`/`--path` triggers. It packages **only the Mojo package**; `wgpu-native`
+  and `glfw` come as its run-dependencies. This is
   the path `consume.yml` exercises and the README documents.
 
   Its version constraint must stay a **range** (`>=0.2.6,<0.4`), never a single minor.
@@ -227,7 +227,7 @@ declines the platforms this project does not test.
   package. One configuration cannot serve both. 0.3 asks for api `>=7,<8` like
   0.2.6, so pixi >=0.77.0 is still the minimum.
 - **rattler-build** (`conda.recipe/recipe.yaml`) builds the **published `.conda`**:
-  the compiled `wgpu` package plus both C bridges, with `wgpu-native` and `glfw`
+  the compiled `wgpu` package, with `wgpu-native` and `glfw`
   as declared dependencies. Installing it needs no post-install step. This is the
   path `release.yml` and the modular-community channel use, and the one CI's
   `package` job gates.

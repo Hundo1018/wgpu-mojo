@@ -1,17 +1,15 @@
 """
 wgpu._backend.wgpu_native.loader — Dynamic library loader and raw function dispatcher.
 
-Loads libwgpu_native.so (and libwgpu_mojo_cb.so, the C log bridge) at
-runtime and exposes every webgpu.h + wgpu.h function as a method call. The
-async completion callbacks are Mojo: see callbacks.mojo.
+Loads libwgpu_native.so at runtime and exposes every webgpu.h + wgpu.h
+function as a method call. The functions it calls back are in callbacks.mojo.
 
 Link mode is chosen at compile time with `-D WGPU_LINK=dynamic|static`:
 
-- `dynamic` (default): both libraries are dlopen'ed when `WGPULib()` is built.
+- `dynamic` (default): the library is dlopen'ed when `WGPULib()` is built.
 - `static`: every call is an `external_call`, so the IR holds a plain `declare`
   per symbol the program actually uses and nothing calls dlopen. The program
-  must link libwgpu_native (and, if it uses the log bridge,
-  ffi/lib/libwgpu_mojo_cb.a) at build time. In a wasm build those declares
+  must link libwgpu_native at build time. In a wasm build those declares
   become module imports. See scripts/test-static.sh for the native link line.
 """
 
@@ -89,15 +87,6 @@ def _wgpu_lib_name() -> String:
     else:  # Windows
         return "wgpu_native.dll"
 
-def _cb_lib_name() -> String:
-    """Callback bridge library name (bare, for conda-installed package)."""
-    comptime if CompilationTarget.is_macos():
-        return "libwgpu_mojo_cb.dylib"
-    elif CompilationTarget.is_linux():
-        return "libwgpu_mojo_cb.so"
-    else:  # Windows
-        return "wgpu_mojo_cb.dll"
-
 def _wgpu_dev_path() -> String:
     """Dev-tree relative path (ffi/lib/, works when CWD is repo root)."""
     comptime if CompilationTarget.is_macos():
@@ -107,19 +96,8 @@ def _wgpu_dev_path() -> String:
     else:  # Windows
         return "ffi/lib/wgpu_native.dll"
 
-def _cb_dev_path() -> String:
-    """Dev-tree relative path for callback bridge."""
-    comptime if CompilationTarget.is_macos():
-        return "ffi/lib/libwgpu_mojo_cb.dylib"
-    elif CompilationTarget.is_linux():
-        return "ffi/lib/libwgpu_mojo_cb.so"
-    else:  # Windows
-        return "ffi/lib/wgpu_mojo_cb.dll"
-
 comptime _WGPU_LIB_NAME = _wgpu_lib_name()
-comptime _CB_LIB_NAME   = _cb_lib_name()
 comptime _WGPU_LIB_PATH = _wgpu_dev_path()
-comptime _CB_LIB_PATH   = _cb_dev_path()
 
 
 # Expected wgpu-native ABI version (matches ffi/wgpu-native-meta/wgpu-native-git-tag)
@@ -264,18 +242,16 @@ def mapped_or_raise(range: COpaquePtr) raises -> Pointer[NoneType, MutUnsafeUntr
 
 
 # ---------------------------------------------------------------------------
-# WGPULib — owns two DLHandles and dispatches all WGPU function calls
+# WGPULib — owns the library handle and dispatches all WGPU function calls
 # ---------------------------------------------------------------------------
 
 struct WGPULib(Movable):
-    """Loaded wgpu-native shared library + callback helpers."""
+    """Loaded wgpu-native shared library."""
 
     var _wgpu: _Lib
-    var _cb:   _Lib
-
 
     def __init__(out self) raises:
-        # Three-stage fallback for each library:
+        # Three-stage fallback:
         #   1. Bare name via LD_LIBRARY_PATH / DYLD_LIBRARY_PATH
         #   2. $CONDA_PREFIX/lib/<name>  (conda-installed, pixi activation not needed)
         #   3. ffi/lib/<name>            (dev-tree, CWD = repo root)
@@ -288,11 +264,9 @@ struct WGPULib(Movable):
         )
         # With -D WGPU_LINK=static nothing is loaded; see _StaticLib.
         self._wgpu = _Lib(_WGPU_LIB_NAME, _WGPU_LIB_PATH)
-        self._cb   = _Lib(_CB_LIB_NAME,   _CB_LIB_PATH)
 
     def __init__(out self, *, deinit move: Self):
         self._wgpu = move._wgpu^
-        self._cb   = move._cb^
 
     # ------------------------------------------------------------------
     # Symbol introspection (ABI drift detection)
@@ -1165,22 +1139,11 @@ struct WGPULib(Movable):
     def set_log_level(self, level: UInt32):
         self._wgpu.call["wgpuSetLogLevel"](level)
 
-    # wgpuSetLogCallback takes a stored C function pointer, which Mojo cannot
-    # produce, and wgpu-native calls it from its own threads. The C bridge owns
-    # a mutex-guarded ring buffer; these drain it. See ffi/wgpu_callbacks.c.
-    def log_install(self):
-        self._cb.call["wgpu_mojo_log_install"]()
-
-    def log_take(
-        self,
-        out_text: Pointer[UInt8, _],
-        cap: UInt,
-        out_level: Pointer[UInt32, _],
-    ) -> Int32:
-        return self._cb.call["wgpu_mojo_log_take", Int32](out_text, cap, out_level)
-
-    def log_dropped(self) -> UInt64:
-        return self._cb.call["wgpu_mojo_log_dropped", UInt64]()
+    def set_log_callback(self, callback: COpaquePtr, userdata: COpaquePtr):
+        """Replace the process-wide log callback (NULL: none). wgpu-native waits
+        here for calls of the old one still running, so its `userdata` may be
+        freed afterwards."""
+        self._wgpu.call["wgpuSetLogCallback"](callback, userdata)
 
     def device_poll(self, device: WGPUDeviceHandle, wait: Bool) -> UInt32:
         var w: UInt32 = WGPU_TRUE if wait else WGPU_FALSE

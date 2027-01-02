@@ -2,6 +2,9 @@
 Wgpu.diagnostics — Logging and preflight helpers for wgpu-mojo.
 """
 
+from std.memory import OwnedPointer
+
+from wgpu._backend.wgpu_native.callbacks import LOG_QUEUE_LEN, LogQueue, log_callback
 from wgpu._backend.wgpu_native.loader import WGPULib
 from wgpu._backend.wgpu_native.alloc_guard import untracked
 from wgpu._backend.wgpu_native.loader import _WGPU_NATIVE_VERSION
@@ -85,9 +88,6 @@ def check_symbols() raises -> List[String]:
     return missing_symbols(WGPULib())
 
 
-comptime _LOG_MSG_CAP = 512
-
-
 def _log_level_name(level: UInt32) -> String:
     if level == WGPULogLevel.Error: return "ERROR"
     if level == WGPULogLevel.Warn:  return "WARN"
@@ -97,44 +97,47 @@ def _log_level_name(level: UInt32) -> String:
     return "LEVEL" + String(level)
 
 
-def install_log_callback(level: UInt32 = WGPULogLevel.Warn) raises:
-    """Route wgpu-native's log into a buffer that `drain_log()` can read.
+struct LogCapture(Movable):
+    """Keeps wgpu-native's log for `drain()` while this object lives.
 
-    Without this, wgpu-native writes to stderr and Mojo never sees it, so
+    Without one, wgpu-native writes to stderr and Mojo never sees it, so
     validation failures surface only as raw status codes. Sets the log level
-    too — the callback receives nothing at `WGPULogLevel.Off`.
+    too: nothing is captured at `WGPULogLevel.Off`.
 
-    Installs a process-global callback: calling it twice just replaces it.
+    wgpu-native has one log callback per process, so keep one capture at a
+    time: a second takes over the log, and whichever is destroyed first ends it.
     """
-    var lib = WGPULib()
-    lib.log_install()
-    lib.set_log_level(level)
 
+    # On the heap: wgpu-native holds its address while this object may move.
+    var _queue: OwnedPointer[LogQueue]
+    var _lib: WGPULib
 
-def drain_log() raises -> List[String]:
-    """Take all buffered log messages, oldest first, as "LEVEL: text".
+    def __init__(out self, level: UInt32 = WGPULogLevel.Warn) raises:
+        self._lib = WGPULib()
+        self._queue = OwnedPointer(LogQueue())
+        self._lib.set_log_callback(
+            log_callback(), untracked(self._queue[]).unsafe_bitcast[NoneType]()
+        )
+        self._lib.set_log_level(level)
 
-    Empty if nothing was logged or `install_log_callback()` was never called.
-    Draining removes the messages, so each is returned exactly once.
-    """
-    var lib = WGPULib()
-    var out = List[String]()
-    var buf = List[UInt8](length=_LOG_MSG_CAP, fill=0)
-    while True:
-        var lvl = UInt32(0)
-        var n = lib.log_take(buf.unsafe_ptr(), UInt(_LOG_MSG_CAP), Pointer(to=lvl))
-        if n < 0:
-            break
-        var text = String()
-        for i in range(Int(n)):
-            text += chr(Int(buf[i]))
-        out.append(_log_level_name(lvl) + ": " + text)
-    return out^
+    def __deinit__(deinit self):
+        self._lib.set_log_callback(None, None)
 
+    def set_level(self, level: UInt32):
+        """Change what is captured from here on."""
+        self._lib.set_log_level(level)
 
-def log_dropped_count() raises -> UInt64:
-    """Messages discarded because the C-side ring buffer was full."""
-    return WGPULib().log_dropped()
+    def drain(mut self) -> List[String]:
+        """Take the captured messages, oldest first, as "LEVEL: text".
+
+        Each message is returned once. At most `LOG_QUEUE_LEN` are kept between
+        two calls; `dropped()` counts the older ones that made room.
+        """
+        return [_log_level_name(m.level) + ": " + m.text for m in self._queue[].take_all()]
+
+    def dropped(mut self) -> UInt64:
+        """Messages lost because more than `LOG_QUEUE_LEN` came between two drains."""
+        return self._queue[].dropped()
 
 
 def _backend_type_name(t: UInt32) -> String:
