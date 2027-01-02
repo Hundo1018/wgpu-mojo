@@ -605,14 +605,14 @@ struct WGPUWGSLLanguageFeatureName:
 # Bitflags — structs wrapping UInt64, supporting |, &, ~
 # ---------------------------------------------------------------------------
 
-trait BitFlags(TrivialRegisterPassable):
+trait BitFlags(Equatable, TrivialRegisterPassable):
     """A WGPUFlags (uint64_t) with named bits: the operators of every flag type.
 
     A conforming struct is `var value: UInt64`, its named constants and
     `bits()`; two flag types do not mix.
     """
 
-    def __init__(out self, value: UInt64):
+    def __init__(out self, var value: UInt64):
         ...
 
     def bits(self) -> UInt64:
@@ -627,12 +627,6 @@ trait BitFlags(TrivialRegisterPassable):
     def __invert__(self) -> Self:
         """Every bit flipped, also the ones no constant names: for masking with `&`."""
         return Self(~self.bits())
-
-    def __eq__(self, rhs: Self) -> Bool:
-        return self.bits() == rhs.bits()
-
-    def __ne__(self, rhs: Self) -> Bool:
-        return self.bits() != rhs.bits()
 
     def contains(self, flag: Self) -> Bool:
         """Whether every bit of `flag` is set."""

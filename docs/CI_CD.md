@@ -11,6 +11,7 @@ runners**, and how to set up the missing pieces yourself.
 | **Package Consume** | [.github/workflows/consume.yml](../.github/workflows/consume.yml) | push/PR + weekly + manual | Installs wgpu-mojo as a package into an isolated project and runs it |
 | **Release** | [.github/workflows/release.yml](../.github/workflows/release.yml) | tag `v*` + manual | Builds a `.conda` per platform and attaches it to a GitHub Release |
 | **Stable Mojo Tracking** | [.github/workflows/stable-tracking.yml](../.github/workflows/stable-tracking.yml) | weekly Mon 06:17 UTC + manual | Updates to the latest stable Mojo release (`max` channel), tests, auto-commits `pixi.lock` or files an issue |
+| **mojo-dev** | [.github/workflows/mojo-dev.yml](../.github/workflows/mojo-dev.yml) | weekly Sat 22:23 UTC + manual | Runs the tests and the compile-check on Mojo's development version; the result is the issue labelled `mojo-dev` |
 
 ```
                 ┌─ ci.yml ──────── test (linux, macos) + gpu-software (lavapipe)

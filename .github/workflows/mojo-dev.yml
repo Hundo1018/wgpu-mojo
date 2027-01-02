@@ -1,0 +1,21 @@
+name: mojo-dev
+
+# Weekly: the tests on Mojo's development version (stable-tracking.yml does the same for released versions and moves the
+# lock). Blocks nothing and commits nothing; the result is the issue labelled mojo-dev. The steps are ludens-engine's
+# (scripts/mojo_dev.py there).
+on:
+  schedule:
+    - cron: "23 22 * * 6"  # Sunday 06:23 Asia/Taipei
+  workflow_dispatch:
+
+jobs:
+  mojo-dev:
+    permissions:
+      contents: read
+      issues: write
+    uses: Hundo1018/ludens-engine/.github/workflows/mojo-dev-run.yml@main
+    with:
+      commands: |
+        pixi run bash scripts/setup-native.sh
+        pixi run test
+        pixi run check-compile
